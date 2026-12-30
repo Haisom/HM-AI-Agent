@@ -137,6 +137,19 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("python -S -B -m unittest discover -s tests", prompt)
         self.assertNotIn("MANUAL_ONLY", prompt)
 
+    def test_writer_coordination_is_per_database(self):
+        public = self.memory.public
+        peer = notebook.SQLiteNotebook(self.workspace)
+        private = notebook.SQLiteNotebook(self.workspace, private=True)
+        self.assertIs(public._writer, peer._writer)
+        self.assertIsNot(public._writer, private._writer)
+        with self.assertRaisesRegex(RuntimeError, "abort"):
+            with peer._open(create=True, write=True):
+                raise RuntimeError("abort")
+        self.assertFalse(public._writer.locked())
+        self.save("after rollback = available")
+        self.assertIn("available", self.recall("after rollback"))
+
     def test_multiple_writers(self):
         from concurrent.futures import ThreadPoolExecutor
 

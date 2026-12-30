@@ -4,16 +4,20 @@ import hashlib
 import os
 import sqlite3
 import stat
+import threading
 import uuid
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
+from weakref import WeakValueDictionary
 
 from src.domain.memory import Fragment, Match
 from src.domain.project import ToolError
 from src.infrastructure.tools.workspace import DEFAULT_ROOT, inspect
 
 DIRECTORY = DEFAULT_ROOT / ".local" / "memory"
+_writers = WeakValueDictionary()
+_registry_lock = threading.Lock()
 
 
 def _owner():
@@ -48,9 +52,19 @@ class SQLiteNotebook:
                       "private" if private else "project"]
         self.scope = hashlib.sha256("\0".join(components).encode()).hexdigest()
         self.path = DIRECTORY / (self.scope + ".sqlite3")
+        # SQLite permits one writer per database. Avoid racing other HM threads
+        # for the lock while a slow disk flushes commits. Idle locks expire.
+        with _registry_lock:
+            self._writer = _writers.setdefault(self.path, threading.Lock())
 
     @contextmanager
     def _open(self, *, create=False, write=False):
+        with self._writer if write else nullcontext():
+            with self._transaction(create, write) as db:
+                yield db
+
+    @contextmanager
+    def _transaction(self, create, write):
         try:
             self.workspace.entry(".")  # Also rejects a replaced or redirected root.
             for folder in (self.path.parent.parent, self.path.parent):
@@ -68,7 +82,7 @@ class SQLiteNotebook:
                 _check(Path(str(self.path) + suffix))
             mode = "rwc" if create else "rw" if write else "ro"
             uri = self.path.as_uri() + "?mode=" + mode
-            with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db, db:
+            with closing(sqlite3.connect(uri, uri=True, timeout=10 if write else 3)) as db, db:
                 db.execute("PRAGMA temp_store=MEMORY")
                 db.execute("PRAGMA secure_delete=ON")
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
