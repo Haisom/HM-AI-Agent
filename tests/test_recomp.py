@@ -33,7 +33,7 @@ def update(path, **changes):
 
 class ReportTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=DEFAULT_ROOT, prefix="hm_reports_")
+        tmp = tempfile.TemporaryDirectory(dir=DEFAULT_ROOT, prefix="haisom_reports_")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / PROJECT
         self.build = self.root / "work/native-verification-10"

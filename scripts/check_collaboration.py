@@ -7,7 +7,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from hm_connector import serve
+from haisom_connector import serve
 from scripts.check_chat import only_loopback
 from src.application.collaboration import Coordinator
 from src.infrastructure.ai import peers
@@ -34,27 +34,27 @@ def run(size="1.5"):
             inference(size, threads=1) as (model, proc):
         if os.name == "nt":
             ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(int(proc._handle)), 0x4000)
-        env = {"HM_PEER_URL": f"http://{HOST}:{model.port}/v1/chat/completions",
-               "HM_PEER_API_KEY": model._headers["Authorization"].split(" ", 1)[1],
-               "HM_PEER_MODEL": "local"}
+        env = {"HAISOM_PEER_URL": f"http://{HOST}:{model.port}/v1/chat/completions",
+               "HAISOM_PEER_API_KEY": model._headers["Authorization"].split(" ", 1)[1],
+               "HAISOM_PEER_MODEL": "local"}
         with patch.dict(os.environ, env):
-            hm = Coordinator("compatible", size=size)
-            fast = hm.ask("23 * 31")
+            haisom = Coordinator("compatible", size=size)
+            fast = haisom.ask("23 * 31")
             check(fast["answer"] == "713" and fast["attempts"] == 0, "Local calculation failed.")
             prompt = "What exact reading did an unobserved sensor record? No measurements were supplied."
-            result = hm.ask(prompt, model=model)
+            result = haisom.ask(prompt, model=model)
             check(result["state"] in ("answered", "advisory"), "Local structured answer failed.")
             print("Local uncertainty decision:", result.get("reason", "answered"), flush=True)
             if not result["attempts"]:
-                result = hm.ask(prompt, model=model, review=True)
+                result = haisom.ask(prompt, model=model, review=True)
             check(result["source"] == "compatible" and result["answer"] and result["attempts"] == 1,
                   "Local compatible endpoint did not complete a review.")
-            repeated = hm.ask(prompt, model=model, review=result["reason"] == "review")
+            repeated = haisom.ask(prompt, model=model, review=result["reason"] == "review")
             check(repeated["attempts"] == 0 and repeated["cached"], "Expected a cached result.")
             print("Loopback AI review and reuse passed.", flush=True)
 
             class Client(io.StringIO):
-                """Answer HM's correlated MCP request using real local inference."""
+                """Answer hAIsom's correlated MCP request using real local inference."""
                 def write(self, data):
                     msg = json.loads(data)
                     if msg.get("method") == "sampling/createMessage":
@@ -71,7 +71,7 @@ def run(size="1.5"):
             from queue import Queue
             queue = Queue()
             queue.put(request(1, "initialize", capabilities={"sampling": {}}))
-            queue.put(request(2, "tools/call", name="hm_collaborate",
+            queue.put(request(2, "tools/call", name="haisom_collaborate",
                               arguments={"question": "2 + 2", "review": True}))
 
             class Reader:
@@ -84,7 +84,7 @@ def run(size="1.5"):
             data = json.loads(last["content"][0]["text"])
             check(data["reviewer"] == "client" and data["attempts"] == 1 and "4" in data["advice"],
                   "Local AI sampling exchange failed.")
-            print("MCP client to HM to local AI and back passed.", flush=True)
+            print("MCP client to hAIsom to local AI and back passed.", flush=True)
     check(proc.poll() is not None, "Test model did not close.")
 
 

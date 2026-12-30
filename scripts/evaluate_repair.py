@@ -37,7 +37,7 @@ def structure(name, text):
 
 
 def evaluate(size="3"):
-    with tempfile.TemporaryDirectory(prefix="hm_evaluate_", dir=DEFAULT_ROOT) as temp:
+    with tempfile.TemporaryDirectory(prefix="haisom_evaluate_", dir=DEFAULT_ROOT) as temp:
         workspace = Workspace(temp)
         totals = [0, 0]
         with inference(size) as (model, proc):

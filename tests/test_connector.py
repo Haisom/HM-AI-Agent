@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-import hm_connector as bridge
+import haisom_connector as bridge
 from src.application.delegate import delegate, MAX_RESULT
 from src.domain.project import ToolError
 from src.infrastructure.ai.local import _model_slot
@@ -18,7 +18,7 @@ from src.infrastructure.tools.workspace import Workspace, DEFAULT_ROOT
 
 class ConnectorTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="hm_job_", dir=DEFAULT_ROOT)
+        tmp = tempfile.TemporaryDirectory(prefix="haisom_job_", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "folder with spaces" / "PS2-to-Wii-Recomp"
         (self.root / "work").mkdir(parents=True)
@@ -28,7 +28,7 @@ class ConnectorTests(unittest.TestCase):
         self.ws = Workspace(self.root)
 
     def invoke_cli(self, *args, status=0):
-        proc = subprocess.run([sys.executable, "-I", "-S", "-B", str(DEFAULT_ROOT/"hm_connector.py"),
+        proc = subprocess.run([sys.executable, "-I", "-S", "-B", str(DEFAULT_ROOT/"haisom_connector.py"),
                                *map(str, args)], cwd=self.root.parent, input="", text=True,
                               capture_output=True, timeout=15)
         self.assertEqual(proc.returncode, status, proc.stderr)
@@ -48,12 +48,12 @@ class ConnectorTests(unittest.TestCase):
         for layout in ("mcpServers", "servers"):
             with self.subTest(layout=layout):
                 config = self.invoke_cli("--root", self.root, "--config", layout)
-                spec = config[layout]["hm_recomp"]
+                spec = config[layout]["haisom_recomp"]
                 self.assertTrue(Path(spec["command"]).is_absolute())
                 self.assertEqual(spec.get("type", "stdio"), "stdio")
                 def request(i, **args):
                     return json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call",
-                                       "params": {"name": "hm_delegate", "arguments": args}}) + "\n"
+                                       "params": {"name": "haisom_delegate", "arguments": args}}) + "\n"
                 data = request(1, task="find quad") + request(2, task="find quad", root="C:/")
                 proc = subprocess.run([spec["command"], *spec["args"]], input=data,
                                       cwd=DEFAULT_ROOT, text=True, capture_output=True, timeout=15)
@@ -68,18 +68,22 @@ class ConnectorTests(unittest.TestCase):
                     {"method": "notifications/initialized"}, {"id": 2, "method": "tools/list"},
                     {"id": 3, "method": "ping"}]
         data = "".join(json.dumps(dict(jsonrpc="2.0", **r))+"\n" for r in requests)
-        child = subprocess.run([sys.executable, "-I", "-B", "-S", str(DEFAULT_ROOT/"hm_connector.py")],
+        child = subprocess.run([sys.executable, "-I", "-B", "-S", str(DEFAULT_ROOT/"haisom_connector.py")],
                                input=data, text=True, capture_output=True, cwd=self.root, timeout=15)
         self.assertEqual(child.returncode, 0, child.stderr)
         replies = [json.loads(line) for line in child.stdout.splitlines()]
         self.assertEqual([r["id"] for r in replies], [1, 2, 3])
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-06-18")
         tools = replies[1]["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["hm_delegate", "hm_rea", "hm_collaborate"])
+        self.assertEqual([t["name"] for t in tools], ["haisom_delegate", "haisom_rea", "haisom_collaborate"])
         self.assertEqual(replies[2]["result"], {})
 
+    def test_previous_tool_name_remains_callable(self):
+        result = bridge.dispatch("tools/call", {"name": "hm_collaborate", "arguments": {"question": "6*7"}})
+        self.assertEqual(json.loads(result["result"]["content"][0]["text"])["answer"], "42")
+
     def test_fast_call_no_model(self):
-        params = {"name": "hm_delegate", "arguments": {"task": "find quad"}}
+        params = {"name": "haisom_delegate", "arguments": {"task": "find quad"}}
         with patch.object(bridge, "_project", return_value=self.ws), patch("src.application.delegate.inference") as model:
             result = bridge.dispatch("tools/call", params)["result"]
         model.assert_not_called()

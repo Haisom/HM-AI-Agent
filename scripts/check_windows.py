@@ -31,7 +31,7 @@ def guard(event, args):
 
 @contextmanager
 def desktop(name, create):
-    require(re.fullmatch(r"hm-test-[0-9a-f]{32}", name), "Invalid test desktop")
+    require(re.fullmatch(r"haisom-test-[0-9a-f]{32}", name), "Invalid test desktop")
     thread = _api(kernel, "GetCurrentThreadId", w.DWORD)()
     current = _api(user, "GetThreadDesktop", w.HANDLE, w.DWORD)
     switch = _api(user, "SetThreadDesktop", w.BOOL, w.HANDLE)
@@ -203,7 +203,7 @@ def exercise(ids, pid, desktop_name, apps):
 
 
 def verify(apps=False):
-    name = "hm-test-" + uuid.uuid4().hex
+    name = "haisom-test-" + uuid.uuid4().hex
     with desktop(name, True):
         with subprocess.Popen([sys.executable, "-B", "-S", "-m", "scripts.check_windows", "--fixture", name],
                               cwd=DEFAULT_ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,

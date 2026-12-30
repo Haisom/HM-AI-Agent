@@ -186,7 +186,7 @@ def chat(size, workspace=None, *, enabled=True, coordinator=None):
                 continue
             if evidence:
                 _source(evidence)
-            print("HM> ", end="", flush=True)
+            print("hAIsom> ", end="", flush=True)
             try:
                 turn = session.send(text, _emit, evidence=evidence)
                 evidence = ""

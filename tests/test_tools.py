@@ -17,6 +17,12 @@ from src.interfaces.cli.chat import chat
 
 
 class Commands(unittest.TestCase):
+    def test_wheel_defaults_to_working_directory_not_package_tree(self):
+        with patch("src.infrastructure.tools.workspace.DEFAULT_ROOT",
+                   DEFAULT_ROOT / "venv" / "Lib" / "site-packages"):
+            self.assertEqual(Workspace().root, Path.cwd())
+            self.assertEqual(Workspace(DEFAULT_ROOT).root, DEFAULT_ROOT)
+
     def test_exact_intents(self):
         for text, expected in {
             "What time is it?": Request("time"),
@@ -59,7 +65,7 @@ class Commands(unittest.TestCase):
 
 class ProjectTests(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix="hm_test_", dir=DEFAULT_ROOT)
+        temp = tempfile.TemporaryDirectory(prefix="haisom_test_", dir=DEFAULT_ROOT)
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name)
         self.root = self.base / "Test Project"

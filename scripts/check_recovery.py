@@ -20,7 +20,7 @@ def verify(size):
     output = io.StringIO()
     processes = []
     corrections = []
-    with tempfile.TemporaryDirectory(prefix="hm_recovery_", dir=DEFAULT_ROOT) as tmp:
+    with tempfile.TemporaryDirectory(prefix="haisom_recovery_", dir=DEFAULT_ROOT) as tmp:
         root = Path(tmp) / "trial"
         (root / "src").mkdir(parents=True)
         engine = root / "src" / "engine.py"

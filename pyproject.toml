@@ -3,20 +3,35 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hm-ai-agent"
+name = "haisom-agent"
 version = "0.1.0"
-description = "Offline coding chat with optional MCP integrations."
+description = "hAIsom, a local-first Windows coding assistant with optional two-way AI collaboration."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
+
+[project.scripts]
+haisom = "main:cli"
+haisom-connect = "haisom_connector:main"
+
+[project.urls]
+Repository = "https://github.com/Haisom/hAIsom-Agent"
+Security = "https://github.com/Haisom/hAIsom-Agent/security/policy"
 
 [project.optional-dependencies]
 mcp = [
     "mcp-brasil>=0.14.0",
 ]
 
+[tool.setuptools]
+py-modules = ["main", "haisom_connector"]
+
+[tool.setuptools.package-data]
+scripts = ["rea.mjs"]
+"third_party.rea" = ["LICENSE", "README.md", "src/domain/*.ts", "src/kernel/*.ts"]
+
 [tool.setuptools.packages.find]
-include = ["src*"]
+include = ["src*", "scripts", "third_party.rea"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

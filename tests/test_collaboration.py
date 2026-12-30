@@ -13,7 +13,7 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
-import hm_connector
+import haisom_connector
 from src.application.collaboration import Coordinator
 from src.domain.project import ToolError
 from src.infrastructure.ai import peers
@@ -28,11 +28,11 @@ def packet(**data):
 
 class CollaborationTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="hm_peers_", dir=DEFAULT_ROOT)
+        tmp = tempfile.TemporaryDirectory(prefix="haisom_peers_", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         for p in (patch.object(peers, "DB", self.root / "usage.sqlite3"),
-                  patch.object(peers, "LOCAL", self.root), patch.dict(os.environ, {"HM_PEER_ACTIVE": ""})):
+                  patch.object(peers, "LOCAL", self.root), patch.dict(os.environ, {"HAISOM_PEER_ACTIVE": ""})):
             p.start()
             self.addCleanup(p.stop)
         self.model = Mock()
@@ -122,7 +122,7 @@ class CollaborationTests(unittest.TestCase):
             denied = pool.submit(self.bot.ask, "3+2", review=True).result()
             self.assertEqual(denied["attempts"], 0)
             self.assertIn("active", denied["note"])
-        with patch.dict(os.environ, {"HM_PEER_ACTIVE": "1"}), self.assertRaises(ToolError):
+        with patch.dict(os.environ, {"HAISOM_PEER_ACTIVE": "1"}), self.assertRaises(ToolError):
             self.bot.ask("5+5", review=True)
         with peers.reserve("compatible", 4):
             pass
@@ -145,8 +145,8 @@ class CollaborationTests(unittest.TestCase):
             channel.ask("Public test?")
 
     def test_reject_untrusted_endpoint_actions_and_redirects(self):
-        with patch.dict(os.environ, {"HM_PEER_URL": "https://example.invalid/v1/chat/completions",
-                                     "HM_PEER_MODEL": "demo", "HM_PEER_API_KEY": "unused"}), \
+        with patch.dict(os.environ, {"HAISOM_PEER_URL": "https://example.invalid/v1/chat/completions",
+                                     "HAISOM_PEER_MODEL": "demo", "HAISOM_PEER_API_KEY": "unused"}), \
                 patch.object(peers, "HTTPSConnection") as connection:
             reply = connection.return_value.getresponse.return_value.__enter__.return_value
             for code, body in ((302, b""), (200, b"x"*65537), (200, json.dumps({
@@ -169,7 +169,7 @@ class CollaborationTests(unittest.TestCase):
                   {"type": "turn.completed", "usage": {"input_tokens": 42, "private": "text"}}]
         proc = Mock(returncode=0, stdout=b"".join(packet(**e) for e in events))
         with patch.object(peers, "_codex_executable", return_value="codex"), \
-                patch.dict(os.environ, {"HM_PEER_API_KEY": "private"}), \
+                patch.dict(os.environ, {"HAISOM_PEER_API_KEY": "private"}), \
                 patch.object(subprocess, "run", return_value=proc) as launch:
             self.assertEqual(peers.codex("Public test?"), ("Ok", {"input_tokens": 42}))
             args, kwargs = launch.call_args
@@ -178,8 +178,8 @@ class CollaborationTests(unittest.TestCase):
             self.assertIn("--no-subagents", args[0])
             self.assertNotIn("Public test?", args[0])
             self.assertTrue(kwargs["input"].endswith(b"Public test?"))
-            self.assertNotIn("HM_PEER_API_KEY", kwargs["env"])
-            self.assertEqual(kwargs["env"]["HM_PEER_ACTIVE"], "1")
+            self.assertNotIn("HAISOM_PEER_API_KEY", kwargs["env"])
+            self.assertEqual(kwargs["env"]["HAISOM_PEER_ACTIVE"], "1")
             self.assertNotIn("shell", kwargs)
             self.assertFalse(Path(kwargs["cwd"]).exists())
 
@@ -196,7 +196,7 @@ class CollaborationTests(unittest.TestCase):
                     "http://127.0.0.1/other", "http://127.0.0.1@host"):
             if not url.endswith(("x", "other")):
                 url += "/v1/chat/completions"
-            with patch.dict(os.environ, {"HM_PEER_URL": url, "HM_PEER_MODEL": "demo"}):
+            with patch.dict(os.environ, {"HAISOM_PEER_URL": url, "HAISOM_PEER_MODEL": "demo"}):
                 with self.assertRaises(ToolError):
                     peers._endpoint()
 
@@ -219,7 +219,7 @@ class CollaborationTests(unittest.TestCase):
             thread = threading.Thread(target=server.handle_request)
             thread.start()
             url = "http://127.0.0.1:%s/v1/chat/completions" % server.server_port
-            with patch.dict(os.environ, {"HM_PEER_URL": url, "HM_PEER_MODEL": "demo"}):
+            with patch.dict(os.environ, {"HAISOM_PEER_URL": url, "HAISOM_PEER_MODEL": "demo"}):
                 result = Coordinator("compatible").ask("Which test?", model=self.model)
             thread.join(timeout=6)
         self.assertEqual(result["answer"], "Test the boundary.")
@@ -230,21 +230,21 @@ class CollaborationTests(unittest.TestCase):
         for args in ({"question": "2+2", "peer": "codex"}, {"question": "2+2", "review": "no"},
                      {"question": "2+2", "limit": 1000}, {"question": "2+2", "url": "file:///etc"}):
             with self.subTest(args=args):
-                result = hm_connector.dispatch("tools/call", {"name": "hm_collaborate", "arguments": args})
+                result = haisom_connector.dispatch("tools/call", {"name": "haisom_collaborate", "arguments": args})
                 self.assertTrue(result["result"]["isError"])
         self.assertFalse(peers.DB.exists())
 
     def exchange(self, reply, capability=True, nested=False):
         requests = [packet(id=1, method="initialize", params={"capabilities": {"sampling": {}} if capability else {}}),
                     packet(method="notifications/initialized"),
-                    packet(id=2, method="tools/call", params={"name": "hm_collaborate",
+                    packet(id=2, method="tools/call", params={"name": "haisom_collaborate",
                           "arguments": {"question": "11+7", "review": True}})]
         if nested:
             requests.extend([requests[-1], packet(id=3, method="ping"), packet(id="wrong", result={})])
-        requests.append(packet(id="hm-known", result=reply))
+        requests.append(packet(id="haisom-known", result=reply))
         out = io.StringIO()
         with patch.object(sampling.secrets, "token_hex", return_value="known"):
-            hm_connector.serve(io.BytesIO(b"".join(requests)), out, coordinator=Coordinator("client"))
+            haisom_connector.serve(io.BytesIO(b"".join(requests)), out, coordinator=Coordinator("client"))
         return [json.loads(line) for line in out.getvalue().splitlines()]
 
     def test_sampling_returns_to_same_client_and_blocks_recursion(self):

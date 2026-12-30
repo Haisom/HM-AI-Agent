@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-SYSTEM = ("You are HM-AI-Agent, an offline coding assistant. Answer concisely in "
+SYSTEM = ("You are hAIsom, an offline coding assistant. Answer concisely in "
           "the user's language. Use supplied excerpts. No shell or web access.")
 Message = dict[str, str]
 

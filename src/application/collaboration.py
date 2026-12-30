@@ -18,7 +18,7 @@ ROUTE = {
                    "answer": {"type": "string"}},
 }
 INSTRUCTION = (
-    "You are HM, an offline assistant. Give a concise answer in at most two sentences. "
+    "You are hAIsom, an offline assistant. Give a concise answer in at most two sentences. "
     "Use decision answer only when you can answer reliably. Use uncertain for missing "
     "knowledge, unclear questions or anything you cannot verify. Do not invent information. "
     "Never claim to have run tools or read files. Return the requested JSON.")
@@ -40,7 +40,7 @@ def options(parser, *, mcp=False):
     parser.add_argument("--peer", choices=PEERS if mcp else PEERS[:-1], default="offline",
                         help="One fallback for public collaboration questions only. Default offline.")
     parser.add_argument("--peer-limit", type=int, default=4, metavar="N",
-                        help="Maximum peer attempts per UTC day across HM clients (1-100, default 4)")
+                        help="Maximum peer attempts per UTC day across hAIsom clients (1-100, default 4)")
 
 
 def _local(question, model):
@@ -69,7 +69,7 @@ class Coordinator:
                 or len(question) > 480 or type(review) is not bool
                 or any(unicodedata.category(c).startswith("C") for c in question)):
             raise ToolError("Use a single public question of up to 480 characters.")
-        if os.environ.get("HM_PEER_ACTIVE"):
+        if os.environ.get("HAISOM_PEER_ACTIVE"):
             raise ToolError("Nested requests are disabled.")
         question = question.strip()
         key = (question, review)
@@ -103,7 +103,7 @@ class Coordinator:
             with peers.reserve(self.peer, self.limit) as remaining:
                 result.update(attempts=1, remaining=remaining)
                 advisor = {"codex": peers.codex, "compatible": peers.compatible, "client": self.sample}[self.peer]
-                # No local draft, file, transcript, model-generated prompt or memory leaves HM.
+                # No local draft, file, transcript, model-generated prompt or memory leaves hAIsom.
                 advice, usage = advisor(question)
                 if not isinstance(advice, str) or not advice.strip():
                     raise ToolError("Empty advisory answer.")
@@ -149,7 +149,7 @@ def describe_status(status):
 
 
 def describe(result):
-    lines = [f"HM | {result['source']} | {result['state']} | peer attempts {result['attempts']}"]
+    lines = [f"hAIsom | {result['source']} | {result['state']} | peer attempts {result['attempts']}"]
     if result.get("cached"):
         lines.append("Reused this session's answer.")
     if result["answer"]:

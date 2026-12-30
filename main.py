@@ -1,4 +1,4 @@
-"""Local HM-AI-Agent command line."""
+"""Local hAIsom command line."""
 import argparse
 import json
 import sys
@@ -10,14 +10,14 @@ from src.application.collaboration import Coordinator, describe, describe_status
 from src.application.rea import command as rea_command, handle as rea
 from src.domain.project import ToolError
 from src.infrastructure.ai.local import MODELS, inference
-from src.infrastructure.tools.workspace import DEFAULT_ROOT, Workspace
+from src.infrastructure.tools.workspace import Workspace
 from src.interfaces.cli.recomp import handle as recomp, report
 
 
 def main():
-    parser = argparse.ArgumentParser(description="HM-AI-Agent offline chat", allow_abbrev=False)
+    parser = argparse.ArgumentParser(description="hAIsom offline chat", allow_abbrev=False)
     parser.add_argument("--model", choices=MODELS, default="3")
-    parser.add_argument("--root", default=DEFAULT_ROOT, help="Local project folder")
+    parser.add_argument("--root", help="Local project folder")
     parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
     parser.add_argument("--json", action="store_true", help="Compact JSON for --collaborate, --recomp or --rea")
     options(parser)
@@ -141,16 +141,20 @@ def main():
         if args.json:
             print(json.dumps({"error": str(exc) if isinstance(exc, ToolError) else "Local report unavailable."}))
             return 1
-        print(f"HM-AI-Agent error: {exc}", file=sys.stderr)
+        print(f"hAIsom error: {exc}", file=sys.stderr)
         return 1
     finally:
         windows.close()
     return 0
 
 
-if __name__ == "__main__":
+def cli():
     # Windows redirected streams otherwise inherit the legacy system code page.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         if stream is not None and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
-    sys.exit(main())
+    return main()
+
+
+if __name__ == "__main__":
+    sys.exit(cli())

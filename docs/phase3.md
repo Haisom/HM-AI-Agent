@@ -2,7 +2,7 @@
 
 ## Start here
 
-In PowerShell, change to the HM-AI-Agent repository. For a fast inspection
+In PowerShell, change to the hAIsom repository. For a fast inspection
 that never loads a language model, run
 
 ```powershell
@@ -11,7 +11,7 @@ python main.py --tool "read pyproject.toml 5:11"
 python main.py --tools
 ```
 
-Use `--root "C:\MOSIAH\HM-AI-Agent"` to select a specific local folder.
+Use `--root "C:\MOSIAH\hAIsom-Agent"` to select a specific local folder.
 The default is the folder containing main.py. Select the smallest trusted
 project folder that contains the files you need. Use relative paths inside
 the session. File paths can contain spaces. Both slash styles work.
@@ -99,7 +99,7 @@ own source tree. Use `python -B` to suppress these. Local inference uses
 the [Phase 2 loopback setup](phase2.md). The model and engine credits are
 in the [Phase 1 report](phase1.md).
 
-## Verification on the HM laptop
+## Verification on the hAIsom laptop
 
 Use a single model at a time. Run these from the repository root.
 
@@ -114,7 +114,7 @@ python -S -B -m scripts.check_chat 3
   and hard link, simulated remote drive and in-flight file changes, folder
   replacement, limits, unsupported actions, evidence handling and rejection
   without model fallback. The filesystem fixtures are temporary and local.
-* Qwen2.5-Coder 1.5B, 3B and 7B each answered **hm-ai-agent** from
+* Qwen2.5-Coder 1.5B, 3B and 7B each answered **haisom** from
   pyproject.toml and **2048** from the runtime source. Each session
   rejected an out-of-project path and an unknown action, retained one
   process through reset and exited without leaving its server running.

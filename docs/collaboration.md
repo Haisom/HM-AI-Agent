@@ -1,39 +1,39 @@
 # Two-way AI collaboration
 
-Use `hm_collaborate` from an AI client or `/collaborate` in HM chat. This
-feature is for short, self-contained public questions. The original HM
-chat, notebook, local tools, `hm_delegate` and `hm_rea` keep their offline
-behavior. HM starts no background worker or network listener for this feature.
+Use `haisom_collaborate` from an AI client or `/collaborate` in hAIsom chat. This
+feature is for short, self-contained public questions. The original hAIsom
+chat, notebook, local tools, `haisom_delegate` and `haisom_rea` keep their offline
+behavior. hAIsom starts no background worker or network listener for this feature.
 
 ## Choose the answering AI
 
 The operator chooses a single fallback when starting the process. An
 incoming prompt cannot change the provider, endpoint, model or call limit.
 
-| Startup option | Behavior when HM needs help |
+| Startup option | Behavior when hAIsom needs help |
 |---|---|
 | `--peer offline` (default) | Return the local answer and mark any uncertainty |
 | `--peer codex` | Ask the signed-in Codex CLI in a separate ephemeral session |
 | `--peer client` (MCP only) | Send a sampling request back to the requesting client |
 | `--peer compatible` | Ask the configured Chat Completions service |
 
-HM uses its calculator for arithmetic. Other questions use the selected
-offline Qwen model. HM asks for a structured answer and an uncertainty
-decision. On uncertainty HM sends the original question to the selected
+hAIsom uses its calculator for arithmetic. Other questions use the selected
+offline Qwen model. hAIsom asks for a structured answer and an uncertainty
+decision. On uncertainty hAIsom sends the original question to the selected
 peer once and returns its answer. A confident local answer avoids the
 call. Models can be confidently wrong. Request a review for a second
-opinion. HM keeps an exact calculation if a reviewer disagrees.
+opinion. hAIsom keeps an exact calculation if a reviewer disagrees.
 
 The CLI and MCP worker use the same logic. In chat the local model stays
 loaded. One-shot and MCP questions release the local model after the
-local step. If inference is unavailable, busy or malformed, HM reports a
+local step. If inference is unavailable, busy or malformed, hAIsom reports a
 local failure and withholds the question. A peer failure returns the
 available local answer and a warning. There is no automatic retry or
 switch to a different provider. External answers are unverified text.
-HM treats them as untrusted evidence for a follow-up in chat and never
+hAIsom treats them as untrusted evidence for a follow-up in chat and never
 executes them.
 
-## Start HM
+## Start hAIsom
 
 From the checkout, try the following. The calculation needs no model.
 The review example can use a real Codex call and incur usage.
@@ -55,7 +55,7 @@ Inside that chat try the following.
 ```
 
 Codex requires a compatible installed `codex` executable on PATH and an
-existing login. HM sends the question on standard input, requests a
+existing login. hAIsom sends the question on standard input, requests a
 read-only ephemeral run in an empty temporary directory and disables
 web search, shell, subagents, apps, hooks, plugins and memory reads.
 The CLI uses its own authentication. The worker requests low effort and
@@ -72,16 +72,16 @@ of about 300 seconds for local CPU inference and a possible peer request.
 Add `--root` with a local folder to scope the existing REA and project tools.
 
 ```powershell
-python -I -S -B hm_connector.py --config mcpServers --peer client
-python -I -S -B hm_connector.py --config servers --peer client
+python -I -S -B haisom_connector.py --config mcpServers --peer client
+python -I -S -B haisom_connector.py --config servers --peer client
 ```
 
 A client using `--peer client` must advertise `capabilities.sampling` at
 initialization and handle `sampling/createMessage` during a tool call.
-HM requests one text answer, up to 160 tokens, with `includeContext` set
+hAIsom requests one text answer, up to 160 tokens, with `includeContext` set
 to `none`. The client can decline or require human approval. A client
 without sampling can use `--peer codex` or `--peer compatible` on the
-server instead. For a client with a tool allowlist, add `hm_collaborate`.
+server instead. For a client with a tool allowlist, add `haisom_collaborate`.
 Keep the same transport and restart the server after changing flags.
 
 Example tool arguments for an ordinary request and an explicit review follow.
@@ -100,42 +100,42 @@ arithmetic also includes `advice` and a strict text comparison in `agrees`.
 When `cached` is true the current request consumed no peer call. A held
 request or unavailable service sets the MCP error flag and returns details.
 Keep repeated requests sequential on a sampling connection. During a
-return request HM answers pings and refuses nested tool calls.
+return request hAIsom answers pings and refuses nested tool calls.
 
 ## Local or remote compatible service
 
-Point HM at a running service that accepts the Chat Completions message
+Point hAIsom at a running service that accepts the Chat Completions message
 format. Use a numeric loopback address for local HTTP. Non-loopback
 destinations require HTTPS. The fixed path is `/v1/chat/completions`.
-HM does not follow redirects. The following example assumes the indicated
+hAIsom does not follow redirects. The following example assumes the indicated
 local server and model already exist.
 
 ```powershell
-$env:HM_PEER_URL = "http://127.0.0.1:1234/v1/chat/completions"
-$env:HM_PEER_MODEL = "local-model"
+$env:HAISOM_PEER_URL = "http://127.0.0.1:1234/v1/chat/completions"
+$env:HAISOM_PEER_MODEL = "local-model"
 python -S -B main.py --peer compatible --collaborate "6 * 7" --review --json
 ```
 
-If required, provide `HM_PEER_API_KEY` to the process through a trusted
+If required, provide `HAISOM_PEER_API_KEY` to the process through a trusted
 secret manager. Keep it out of configuration snippets and questions.
 For MCP configure these variables in the server's launch environment.
-HM accepts a complete assistant text reply and rejects tool calls.
+hAIsom accepts a complete assistant text reply and rejects tool calls.
 Use only a service you trust with the question and credentials.
 
 ## Privacy and usage controls
 
-- Only public questions belong in this channel. HM sends the question
+- Only public questions belong in this channel. hAIsom sends the question
   plus a fixed instruction. It does not attach a local draft, notebook,
   transcript, file, game image or workspace report. The client and provider
   can have independent policies and logging. A pattern check blocks common
   paths, keys, email addresses and credential markers before escalation.
   It cannot identify every secret.
-- Each question is a single line up to 480 characters. HM retains up to
+- Each question is a single line up to 480 characters. hAIsom retains up to
   16 successful answers in memory per coordinator. `/reset` or restarting
   clears them. A review and an ordinary request have separate cache entries.
-  HM clips each advisory answer to 900 characters.
+  hAIsom clips each advisory answer to 900 characters.
 - The default budget is four attempts per UTC day. Set `--peer-limit N`
-  from 1 to 100 at startup. All instances in the HM checkout count against
+  from 1 to 100 at startup. All instances in the hAIsom checkout count against
   the same tally, including failed, local endpoint and sampling attempts.
   Each process compares the shared tally to its configured limit. The
   limit counts requests, not billable tokens. Explicitly select `offline`

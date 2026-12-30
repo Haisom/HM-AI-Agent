@@ -64,7 +64,11 @@ def _open_read(path):
 
 
 class Workspace:
-    def __init__(self, root=DEFAULT_ROOT):
+    def __init__(self, root=None):
+        if root is None:
+            # The installed package directory is never the user's project.
+            installed = DEFAULT_ROOT.name.casefold() in ("site-packages", "dist-packages")
+            root = Path.cwd() if installed else DEFAULT_ROOT
         raw = os.fspath(root)
         win = PureWindowsPath(raw)
         if (not raw or raw.startswith(("\\", "//")) or ".." in win.parts
@@ -205,7 +209,7 @@ class Workspace:
         path, info = self._item(target)
         if not stat.S_ISREG(info.st_mode) or self.read_bytes(target) != expected:
             raise ToolError("File changed. Review a new patch before applying.")
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".hm-edit-")
+        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".haisom-edit-")
         try:
             with os.fdopen(fd, "wb") as stream:
                 stream.write(replacement)

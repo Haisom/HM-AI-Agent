@@ -22,7 +22,7 @@ from src.interfaces.cli.chat import chat, memory_for
 
 class TaskTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="hm_tasks_", dir=DEFAULT_ROOT)
+        tmp = tempfile.TemporaryDirectory(prefix="haisom_tasks_", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
         self.root = self.base / "project"

@@ -23,7 +23,7 @@ from src.interfaces.cli.chat import memory_for
 
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=DEFAULT_ROOT, prefix="hm_recovery_")
+        tmp = tempfile.TemporaryDirectory(dir=DEFAULT_ROOT, prefix="haisom_recovery_")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "work"
         (self.root / "src").mkdir(parents=True)

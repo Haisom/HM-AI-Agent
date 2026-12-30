@@ -1,4 +1,4 @@
-# HM-AI-Agent architecture review
+# hAIsom architecture review
 
 This review records the state after Phase 2. [Phase 3](phase3.md) implements
 the first delivery milestone, including replacement of the original substring

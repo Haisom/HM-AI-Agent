@@ -46,7 +46,7 @@ class Sampling:
                 yield request
 
     def ask(self, question):
-        request_id = "hm-" + secrets.token_hex(12)
+        request_id = "haisom-" + secrets.token_hex(12)
         self.emit({"id": request_id, "method": "sampling/createMessage", "params": {
             "messages": [{"role": "user", "content": {"type": "text", "text": question}}],
             "systemPrompt": POLICY, "includeContext": "none", "maxTokens": 160}})

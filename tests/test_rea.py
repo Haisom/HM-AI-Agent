@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-import hm_connector
+import haisom_connector
 from src.application import rea
 from src.domain.project import ToolError
 from src.infrastructure.tools.workspace import DEFAULT_ROOT, Workspace
@@ -28,7 +28,7 @@ def dol(entry=0x80004000, size=32, bss=64):
 
 class ReaTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="hm rea ", dir=DEFAULT_ROOT)
+        tmp = tempfile.TemporaryDirectory(prefix="haisom rea ", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.ws = Workspace(self.root)
@@ -66,11 +66,11 @@ class ReaTests(unittest.TestCase):
                 rea.analyze(self.ws, "status")
 
     def test_mcp_bound_to_workspace(self):
-        tools = hm_connector.dispatch("tools/list", {}, self.ws)["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["hm_rea", "hm_collaborate"])
+        tools = haisom_connector.dispatch("tools/list", {}, self.ws)["result"]["tools"]
+        self.assertEqual([t["name"] for t in tools], ["haisom_rea", "haisom_collaborate"])
         for args in ({"action": "status", "root": "C:/"}, {"action": "inspect", "path": "../x.dol"},
                      {"action": "map", "address": 7}, {"action": "execute"}, None):
-            result = hm_connector.dispatch("tools/call", {"name": "hm_rea", "arguments": args}, self.ws)
+            result = haisom_connector.dispatch("tools/call", {"name": "haisom_rea", "arguments": args}, self.ws)
             self.assertTrue(result["result"]["isError"])
 
     def test_interactive_command_without_model(self):
@@ -115,15 +115,15 @@ class ReaTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "Optional Node.js runtime missing")
     def test_real_standalone_mcp_process_from_unrelated_directory(self):
-        params = {"name": "hm_rea", "arguments": {"action": "inspect", "path": self.path.name}}
+        params = {"name": "haisom_rea", "arguments": {"action": "inspect", "path": self.path.name}}
         records = [{"method": "initialize", "id": 1}, {"method": "notifications/initialized"},
                    {"method": "tools/list", "id": 2}, {"method": "tools/call", "id": 3, "params": params}]
         lines = "".join(json.dumps(dict(jsonrpc="2.0", **r)) + "\n" for r in records)
-        config = hm_connector.client_config("mcpServers", self.ws)["mcpServers"]["hm_rea"]
+        config = haisom_connector.client_config("mcpServers", self.ws)["mcpServers"]["haisom_rea"]
         p = subprocess.run([config["command"], *config["args"]], cwd=self.root, text=True, input=lines,
                            timeout=45, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
         _, listing, answer = [json.loads(line)["result"] for line in p.stdout.splitlines()]
-        self.assertEqual([t["name"] for t in listing["tools"]], ["hm_rea", "hm_collaborate"])
+        self.assertEqual([t["name"] for t in listing["tools"]], ["haisom_rea", "haisom_collaborate"])
         self.assertFalse(answer["isError"], answer)
         self.assertEqual(json.loads(answer["content"][0]["text"])["sections"], 2)

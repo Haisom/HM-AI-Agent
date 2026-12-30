@@ -20,7 +20,7 @@ from src.interfaces.cli.chat import ask_once, chat, memory_for
 
 class MemoryTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="hm_mem_", dir=DEFAULT_ROOT)
+        tmp = tempfile.TemporaryDirectory(prefix="haisom_mem_", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
         self.directory = self.base / ".local" / "memory"
@@ -39,6 +39,22 @@ class MemoryTests(unittest.TestCase):
 
     def recall(self, text):
         return self.memory.command("/recall " + text).text
+
+    def test_rename_preserves_only_the_existing_checkout_identity(self):
+        before = self.base / "HM-AI-Agent"
+        after = self.base / "hAIsom-Agent"
+        before.mkdir()
+        old = memory_for(Workspace(before))
+        old.command("/remember setting = traditional")
+        before.rename(after)
+        with patch.object(notebook, "DEFAULT_ROOT", after):
+            current = memory_for(Workspace(after))
+            self.assertIn("traditional", current.command("/recall setting").text)
+            self.assertEqual(current.public.path, old.public.path)
+            self.assertNotEqual(current.private.path, old.public.path)
+            after.rename(self.base / "original")
+            after.mkdir()
+            self.assertNotEqual(memory_for(Workspace(after)).public.path, old.public.path)
 
     def test_empty_scope_has_no_side_effects(self):
         self.assertIsNone(self.memory.command("remember something"))

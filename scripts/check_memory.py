@@ -40,7 +40,7 @@ def tool(root, directory, command, *, code=0, flags=()):
 
 
 def verify(size):
-    with tempfile.TemporaryDirectory(prefix="hm_check_", dir=DEFAULT_ROOT) as tmp:
+    with tempfile.TemporaryDirectory(prefix="haisom_check_", dir=DEFAULT_ROOT) as tmp:
         base = Path(tmp)
         root = base / "demo"
         root.mkdir()
@@ -72,7 +72,7 @@ def verify(size):
             chat(size, Workspace(root))
         text = output.getvalue()
         print(text, flush=True)
-        answers = [part.split("[", 1)[0].strip() for part in text.split("HM> ")[1:]]
+        answers = [part.split("[", 1)[0].strip() for part in text.split("hAIsom> ")[1:]]
         expected = ["CITRUS-731", "SOLAR-681", "PEACH-624"]
         if len(answers) != 3 or not all(code in answer for code, answer in zip(expected, answers)):
             raise RuntimeError("Check model answers against the saved notes")

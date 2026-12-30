@@ -2,7 +2,7 @@
 
 ## A restart you can try
 
-Open PowerShell in the HM-AI-Agent repository and run `python main.py --tools`.
+Open PowerShell in the hAIsom repository and run `python main.py --tools`.
 At the tools prompt, enter the following commands.
 
 ```text
@@ -19,7 +19,7 @@ to ask “What is our test command?” in chat. The application prints matching
 evidence before the answer. Compare it with the answer before acting.
 
 To switch projects, exit the running session and launch again from PowerShell
-with `python main.py --root "C:\MOSIAH\HM-AI-Agent"` or another trusted
+with `python main.py --root "C:\MOSIAH\hAIsom-Agent"` or another trusted
 project directory. Text entered at **You>** is chat input, not PowerShell.
 Memory follows the selected folder. All model sizes share its records.
 

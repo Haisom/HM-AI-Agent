@@ -53,8 +53,8 @@ def allowance(limit):
 
 @contextmanager
 def reserve(peer, limit):
-    """One in-flight peer per HM install. Failed attempts also count."""
-    if os.environ.get("HM_PEER_ACTIVE"):
+    """One in-flight peer per hAIsom install. Failed attempts also count."""
+    if os.environ.get("HAISOM_PEER_ACTIVE"):
         raise ToolError("Nested AI calls are disabled.")
     key = secrets.token_hex(12)
     day = datetime.now(timezone.utc).date().isoformat()
@@ -64,7 +64,7 @@ def reserve(peer, limit):
             db.execute("CREATE TABLE IF NOT EXISTS calls (day TEXT, peer TEXT, id TEXT, expires REAL)")
             db.execute("DELETE FROM calls WHERE day < ? AND expires<=?", (day, time.time()))
             if db.execute("SELECT 1 FROM calls WHERE expires>?", (time.time(),)).fetchone():
-                raise ToolError("Another HM peer call is active.")
+                raise ToolError("Another hAIsom peer call is active.")
             count = db.execute("SELECT COUNT(*) FROM calls WHERE day=?", (day,)).fetchone()[0]
             if count >= limit:
                 raise ToolError("Daily peer call limit reached. Local work remains available.")
@@ -123,8 +123,8 @@ def _codex_result(output):
 
 def codex(question):
     executable = _codex_executable()
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("HM_PEER_", "CODEX_THREAD_"))}
-    env["HM_PEER_ACTIVE"] = "1"
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("HAISOM_PEER_", "CODEX_THREAD_"))}
+    env["HAISOM_PEER_ACTIVE"] = "1"
     # Do not inherit the calling project as the working directory or pass a
     # model-generated instruction, conversation, file or notebook to Codex.
     with tempfile.TemporaryDirectory(prefix="advisor-", dir=LOCAL) as folder:
@@ -132,8 +132,8 @@ def codex(question):
                 "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "read-only",
                 "--no-read-memories", "--no-subagents", "--web-search", "disabled",
                 "--effort", "low", "--verbosity", "low", "-c", "project_doc_max_bytes=0",
-                "-c", 'project_root_markers=[".hm-peer-root"]']
-        Path(folder, ".hm-peer-root").touch()
+                "-c", 'project_root_markers=[".haisom-peer-root"]']
+        Path(folder, ".haisom-peer-root").touch()
         for feature in ("shell_tool", "unified_exec", "apps", "plugins", "hooks"):
             args.extend(["--disable", feature])
         proc = subprocess.run([*args, "-"], input=(POLICY + "\nQuestion: " + question).encode(),
@@ -145,8 +145,8 @@ def codex(question):
 
 
 def _endpoint():
-    raw = os.environ.get("HM_PEER_URL", "")
-    model = os.environ.get("HM_PEER_MODEL", "")
+    raw = os.environ.get("HAISOM_PEER_URL", "")
+    model = os.environ.get("HAISOM_PEER_MODEL", "")
     parsed = urlsplit(raw)
     if (not re.fullmatch(r"[A-Za-z0-9._:/-]{1,128}", model)
             or not raw.isascii() or any(ord(c) < 33 for c in raw)
@@ -163,7 +163,7 @@ def compatible(question):
     """Chat Completions compatible server. No redirects, proxies, tools or retries."""
     url, model = _endpoint()
     headers = {"Content-Type": "application/json"}
-    token = os.environ.get("HM_PEER_API_KEY")
+    token = os.environ.get("HAISOM_PEER_API_KEY")
     if token:
         headers["Authorization"] = "Bearer " + token
     data = json.dumps({"model": model, "messages": [{"role": "system", "content": POLICY},

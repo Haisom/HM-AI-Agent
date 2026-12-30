@@ -12,7 +12,7 @@ To request two hours of idle sleep prevention, open a separate PowerShell
 window and run the command below. It works while using Codex or another app.
 
 ```powershell
-cd C:\MOSIAH\HM-AI-Agent
+cd C:\MOSIAH\hAIsom-Agent
 python main.py --keep-awake 120 --display
 ```
 
@@ -24,7 +24,7 @@ and sleep are separate. This cannot override a security timeout, lid action,
 administrator power policy or manual lock. Windows accepting a request
 does not guarantee the computer will remain awake in all circumstances.
 
-In an existing HM terminal, enter `/win awake 120 display` and review the
+In an existing hAIsom terminal, enter `/win awake 120 display` and review the
 approval prompt. Enter `/win power` after approval to see the remaining time.
 Use `/win awake off` to preview early release. A session tracks only its
 own request. Reset or exit releases it. No model is needed in `--tools` mode.

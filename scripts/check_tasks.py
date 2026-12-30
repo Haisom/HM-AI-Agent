@@ -17,7 +17,7 @@ from src.interfaces.cli.chat import chat, memory_for
 
 def verify(size):
     start = perf_counter()
-    with tempfile.TemporaryDirectory(prefix="hm_tasks_", dir=DEFAULT_ROOT) as tmp:
+    with tempfile.TemporaryDirectory(prefix="haisom_tasks_", dir=DEFAULT_ROOT) as tmp:
         base = Path(tmp)
         root = base / "trial"
         root.mkdir()

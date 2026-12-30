@@ -101,7 +101,7 @@ class LocalModel:
 
 @contextmanager
 def _model_slot():
-    """One local HM inference process across interactive chats and Codex clients."""
+    """One local hAIsom inference process across interactive chats and Codex clients."""
     if os.name != "nt":
         yield
         return
@@ -111,13 +111,13 @@ def _model_slot():
     create = kernel.CreateMutexW
     create.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p)
     create.restype = ctypes.c_void_p
-    handle = create(None, False, r"Local\HM-AI-Agent-model")
+    handle = create(None, False, r"Local\hAIsom-Agent-model")
     already_open = ctypes.get_last_error() == 183
     if not handle:
         raise ToolError("Cannot reserve the local model.")
     try:
         if already_open:
-            raise ToolError("HM's model is busy. Use the fast reports or retry later.")
+            raise ToolError("hAIsom's model is busy. Use the fast reports or retry later.")
         yield
     finally:
         kernel.CloseHandle(ctypes.c_void_p(handle))

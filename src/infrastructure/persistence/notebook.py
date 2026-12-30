@@ -52,7 +52,16 @@ class SQLiteNotebook:
                       "private" if private else "project"]
         self.scope = hashlib.sha256("\0".join(components).encode()).hexdigest()
         self.path = DIRECTORY / (self.scope + ".sqlite3")
-        # SQLite permits one writer per database. Avoid racing other HM threads
+        # Keep notebooks after the in-place checkout rename only. Retain all
+        # other scope checks, especially Windows identity and directory ID.
+        if (workspace.root == DEFAULT_ROOT and workspace.root.name.casefold() == "haisom-agent"
+                and not self.path.exists()):
+            components[1] = os.path.normcase(str(workspace.root.with_name("HM-AI-Agent")))
+            legacy = hashlib.sha256("\0".join(components).encode()).hexdigest()
+            previous = DIRECTORY / (legacy + ".sqlite3")
+            if previous.exists():
+                self.scope, self.path = legacy, previous
+        # SQLite permits one writer per database. Avoid racing other hAIsom threads
         # for the lock while a slow disk flushes commits. Idle locks expire.
         with _registry_lock:
             self._writer = _writers.setdefault(self.path, threading.Lock())

@@ -167,7 +167,7 @@ def _identity(process):
         size, elevated = D(), D()
         _ok(_token_info(token, 20, c.byref(elevated), 4, c.byref(size)))
         if elevated.value:
-            raise ToolError("Elevated processes cannot participate. Run HM as a normal user.")
+            raise ToolError("Elevated processes cannot participate. Run hAIsom as a normal user.")
         # TOKEN_USER begins with a SID pointer into this buffer. Keep it alive.
         data = c.create_string_buffer(256)
         _ok(_token_info(token, 1, data, c.sizeof(data), c.byref(size)))
@@ -396,7 +396,7 @@ class Windows:
         raise ToolError("Could not verify the new app window. Check the desktop before retrying.")
 
     def hold(self, display=False):
-        reason = Reason(0, 1, "HM-AI-Agent timed local work")
+        reason = Reason(0, 1, "hAIsom timed local work")
         handle = _request(c.byref(reason))
         if not handle or handle == V(-1).value:
             raise c.WinError(c.get_last_error())

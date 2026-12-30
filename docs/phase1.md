@@ -1,4 +1,4 @@
-# Phase 1 benchmark on the HM laptop
+# Phase 1 benchmark on the hAIsom laptop
 
 Use **3B** by default. It solved as many tasks as 7B overall and took
 about a quarter of its time on the four writing prompts. Try 7B for a

@@ -23,7 +23,7 @@ SECRET = re.compile(
     r"secret|authorization|client[_ -]?secret|private[_ -]?key|token)\b\s*(?:[\"']?\s*[:=]|\s+is\b)"
     r"|-----BEGIN [^-\n]*PRIVATE KEY-----|\bbearer\s+\S+|\b(?:sk-|gh[pousr]_|github_pat_)\S{10,}"
     r"|://[^\s/:]+:[^\s/]+@|\bAKIA[A-Z0-9]{16}\b)")
-TRANSCRIPT = re.compile(r"(?im)^\s*(?:You>|HM>|User:|Assistant:|PS [A-Z]:\\)")
+TRANSCRIPT = re.compile(r"(?im)^\s*(?:You>|hAIsom>|HM>|User:|Assistant:|PS [A-Z]:\\)")
 STOP = set("""the a an this that these those is are was were be do did does can could would
 will should please just reply only with and then from for by in on of my our your
 we it to at as what which where when who why how me tell show about give use using

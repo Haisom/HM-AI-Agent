@@ -6,7 +6,7 @@ checked syntax repairs and a way to replan explicitly saved task goals.
 From PowerShell, run `python main.py` in the repository. The default is
 Qwen2.5-Coder 3B. All decisions and inference stay on this computer.
 Select another local folder at startup using `--root`. For example, try
-these at **You>** in HM-AI-Agent.
+these at **You>** in hAIsom.
 
 ```text
 /plan trace Conversation then check main.py

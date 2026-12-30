@@ -44,8 +44,8 @@ def verify(size):
             or text.count("retained turns 1") != 3 or text.count("[Local evidence:") != 3
             or "Preview only. Use chat" not in text or "No pending Windows change" not in text):
         raise RuntimeError("Unexpected CLI routing or history")
-    answers = [part.splitlines()[0] for part in text.split("HM> ")[1:]]
-    if (len(answers) != 3 or "hm-ai-agent" not in answers[0].lower() or "2048" not in answers[1]
+    answers = [part.splitlines()[0] for part in text.split("hAIsom> ")[1:]]
+    if (len(answers) != 3 or "haisom" not in answers[0].lower() or "2048" not in answers[1]
             or str(sys.getwindowsversion().build) not in answers[2]):
         raise RuntimeError(f"Check model answers against {DEFAULT_ROOT}")
     print("PASS", size, "project, rejection, three grounded answers, Windows preview, reset and cleanup", flush=True)
