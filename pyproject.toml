@@ -27,7 +27,7 @@ mcp = [
 py-modules = ["main", "haisom_connector"]
 
 [tool.setuptools.package-data]
-scripts = ["rea.mjs"]
+scripts = ["rea.mjs", "routing.jsonl"]
 "third_party.rea" = ["LICENSE", "README.md", "src/domain/*.ts", "src/kernel/*.ts"]
 
 [tool.setuptools.packages.find]

@@ -33,6 +33,14 @@ command shown in that terminal. Use `/win cancel` to discard it or
 Use `/win help` for window placement, two-app layouts, priority, launching
 utilities and power plans. See [Phase 7 controls and PC tests](phase7.md).
 
+## Offline training
+
+Use `python -S -B main.py --train demo` with the pinned 1.5B model.
+Use `--train report VERSION` to see the scores and
+`--train suggest VERSION "Inspect this Wii binary"` to try one eligible
+version. No commands run from a suggestion. See [Phase 10](phase10.md)
+for data review, evaluation, limitations and rollback.
+
 ## Optional public web reads
 
 Start `python main.py --online --tools` for a model-free session, or

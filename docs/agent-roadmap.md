@@ -4,7 +4,7 @@ This review records the state after Phase 2. [Phase 3](phase3.md) implements
 the first delivery milestone, including replacement of the original substring
 dispatcher with exact local commands and validated file requests.
 [Phase 4](phase4.md) adds project memory, private lookup, checkpoints
-and local retrieval. Training and automatic summaries remain future work.
+and local retrieval. Automatic summaries remain future work.
 [Phase 5](phase5.md) implements local task planning, progress and recovery,
 source investigation and verified single-file edits.
 [Phase 6](phase6.md) adds parser-driven repairs, recovery after a local
@@ -15,7 +15,9 @@ priority and power changes with separate approval for elevation.
 companion. Both directions have been exercised on loopback. Physical
 devices and remote control of system actions remain outside this milestone.
 [Phase 9](phase9.md) adds optional, per-request public HTTPS reads with
-source citations. Normal use stays offline. Training experiments are next.
+source citations. Normal use stays offline.
+[Phase 10](phase10.md) trains a local 1.5B routing adapter, measures it
+against the original and verifies that disabling it restores the baseline.
 The table below remains a historical review of the earlier baseline.
 
 ## Decision for this laptop
@@ -192,4 +194,4 @@ compatible app or API and can expose only what its OS permits.
 | Windows actions | Read an app state and perform one reversible operation | Denied elevation leaves the system unchanged |
 | Paired LAN | PC and companion each request and acknowledge a permitted action | A revoked or replayed request has no effect |
 | [Optional online tools](phase9.md) | Fetch an approved resource and cite it | Offline mode cannot contact the service |
-| Training experiments | Compare a versioned adapter with the baseline | Roll back on regressions |
+| [Training experiments](phase10.md) | Compare a versioned adapter with the baseline | Roll back on regressions |

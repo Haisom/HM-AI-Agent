@@ -123,14 +123,24 @@ def _model_slot():
         kernel.CloseHandle(ctypes.c_void_p(handle))
 
 
+def memory(proc):
+    """Peak working set in MiB and page faults from Windows PROCESS_MEMORY_COUNTERS."""
+    import ctypes as c
+    buf = (c.c_size_t * 10)()
+    if not c.windll.psapi.GetProcessMemoryInfo(c.c_void_p(int(proc._handle)),
+                                               c.byref(buf), c.sizeof(buf)):
+        raise c.WinError()
+    return round(buf[1] / 2**20), buf[0] >> 32
+
+
 @contextmanager
-def inference(size, threads=2):
-    with _model_slot(), _launch(size, threads) as session:
+def inference(size, threads=2, *, embeddings=False, adapter=None):
+    with _model_slot(), _launch(size, threads, embeddings=embeddings, adapter=adapter) as session:
         yield session
 
 
 @contextmanager
-def _launch(size, threads):
+def _launch(size, threads, *, embeddings=False, adapter=None):
     if size not in MODELS:
         raise ValueError("Unknown model")
     model = LOCAL / f"{size}.gguf"
@@ -148,6 +158,10 @@ def _launch(size, threads):
             "-m", str(model), "-ngl", "0", "-t", str(threads), "-tb", str(threads),
             "-c", str(CONTEXT), "-np", "1", "--sleep-idle-seconds", "-1",
             "--cache-ram", "0", "--no-context-shift"]
+    if embeddings:
+        args.extend(["--embedding", "--pooling", "last", "--embd-normalize", "-1"])
+    if adapter is not None:
+        args.extend(["--lora", str(adapter)])
     # Ignore machine-wide overrides for model URLs, tools, logging and caches.
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("LLAMA_", "HF_", "GGML_"))}

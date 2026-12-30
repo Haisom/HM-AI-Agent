@@ -16,7 +16,7 @@ from src.interfaces.cli.recomp import handle as recomp, report
 
 def main():
     parser = argparse.ArgumentParser(description="hAIsom offline chat", allow_abbrev=False)
-    parser.add_argument("--model", choices=MODELS, default="3")
+    parser.add_argument("--model", choices=MODELS, help="Chat model (default 3). Training uses 1.5.")
     parser.add_argument("--root", help="Local project folder")
     parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
     parser.add_argument("--online", action="store_true",
@@ -26,6 +26,8 @@ def main():
     parser.add_argument("--review", action="store_true", help="Ask the configured peer for a second opinion")
     parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--train", nargs=argparse.REMAINDER, metavar="COMMAND",
+                      help="Offline 1.5B routing experiment. Try --train --help")
     mode.add_argument("--github", nargs=argparse.REMAINDER, metavar="COMMAND",
                       help="GitHub App sessions and read-only jobs. Try --github --help")
     mode.add_argument("--fetch", metavar="URL", help="Preview a public URL. Add --online for local approval")
@@ -54,6 +56,13 @@ def main():
             raise ToolError("Use --json with --collaborate, --peer-status, --recomp or --rea.")
         if args.review and args.collaborate is None:
             raise ToolError("Use --review with --collaborate.")
+        if args.train is not None:
+            if (args.online or args.peer != "offline" or args.display or args.root is not None
+                    or args.model not in (None, "1.5")):
+                raise ToolError("Training is offline, uses only 1.5B and has no project or power controls.")
+            from src.interfaces.cli.training import launch
+            return launch(args.train)
+        args.model = args.model or "3"
         if args.github is not None:
             if args.peer != "offline" or args.display:
                 raise ToolError("Run GitHub separately from AI peers and power requests.")
@@ -167,7 +176,7 @@ def main():
                  online=args.online)
     except (EOFError, KeyboardInterrupt):
         print()
-        if any(v is not None for v in (args.task, args.plan, args.fetch, args.github)):
+        if any(v is not None for v in (args.task, args.plan, args.fetch, args.github, args.train)):
             return 130
     except (OSError, HTTPException, ValueError, RuntimeError) as exc:
         if args.json:

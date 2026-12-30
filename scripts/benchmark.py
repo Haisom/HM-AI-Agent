@@ -1,10 +1,9 @@
 """Windows CPU benchmark. Never executes generated text."""
-import ctypes as c
 import json
 import sys
 from time import perf_counter
 
-from src.infrastructure.ai.local import LOCAL, MODELS, inference
+from src.infrastructure.ai.local import LOCAL, MODELS, inference, memory
 
 CASES = [
     ("Python: print(17//5 + 17%5)", "5"),
@@ -26,15 +25,6 @@ FIXES = [
     ("Binary search on [lo,hi), mid=(lo+hi)//2, sorted ascending. If a[mid]<target, "
      "which update guarantees progress without skipping target? A: lo=mid B: lo=mid+1 C: hi=mid", "B"),
 ]
-
-
-def memory(proc):
-    # PROCESS_MEMORY_COUNTERS on 64-bit Windows, first two DWORDs followed by SIZE_Ts
-    buf = (c.c_size_t * 10)()
-    if not c.windll.psapi.GetProcessMemoryInfo(c.c_void_p(int(proc._handle)),
-                                               c.byref(buf), c.sizeof(buf)):
-        raise c.WinError()
-    return round(buf[1] / 2**20), buf[0] >> 32
 
 
 def bench(size):

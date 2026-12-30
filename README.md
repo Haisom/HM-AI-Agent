@@ -64,6 +64,15 @@ before saving sensitive information. Inspect every proposed patch before
 using `/apply`. See [task planning](docs/phase5.md), [error recovery](docs/phase6.md)
 and [Windows controls](docs/phase7.md) for details.
 
+## Try offline training
+
+With the pinned 1.5B model installed, run `python -S -B main.py --train demo`.
+It fits a small adapter for choosing between project inspection, Wii DOL
+analysis, Windows inspection and manual review. The experiment compares
+the result with the original model and verifies rollback. Chat keeps its
+usual model. [Phase 10](docs/phase10.md) explains how to try a qualifying
+version and prepare reviewed examples.
+
 ## Connect another AI
 
 Collaboration is offline by default. With `--peer codex`, a separate
