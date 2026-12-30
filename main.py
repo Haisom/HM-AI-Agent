@@ -1,7 +1,131 @@
-from src.agents.core import run_agent
+"""Local HM-AI-Agent command line."""
+import argparse
+import sys
+import time
+from http.client import HTTPException
+
+from src.application.windows import WindowsControls
+from src.domain.project import ToolError
+from src.infrastructure.ai.local import MODELS, inference
+from src.infrastructure.tools.workspace import DEFAULT_ROOT, Workspace
+from src.interfaces.cli.recomp import handle as recomp, report
+
+
+def main():
+    parser = argparse.ArgumentParser(description="HM-AI-Agent offline chat", allow_abbrev=False)
+    parser.add_argument("--model", choices=MODELS, default="3")
+    parser.add_argument("--root", default=DEFAULT_ROOT, help="Local project folder")
+    parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
+    parser.add_argument("--json", action="store_true", help="Compact JSON for --recomp")
+    parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--chat", action="store_true", help="Start offline chat (default)")
+    mode.add_argument("--ask", help="Run a single offline prompt")
+    mode.add_argument("--plan", help="Preview an offline task plan")
+    mode.add_argument("--task", help="Run an offline task. Edits are preview only.")
+    mode.add_argument("--tools", action="store_true", help="Interactive tools without a model")
+    mode.add_argument("--tool", help="Run one local command without loading a model")
+    mode.add_argument("--recomp", nargs="*", metavar="ARG",
+                      help="PS2-to-Wii-Recomp offline reports. Use --recomp help for commands")
+    mode.add_argument("--keep-awake", type=int, metavar="MINUTES", help="Request 1-240 minutes of idle sleep prevention")
+    args = parser.parse_args()
+    windows = WindowsControls(interactive=args.tools and sys.stdin.isatty() and sys.stdout.isatty())
+    try:
+        if sys.platform == "win32":
+            from src.infrastructure.tools.win32 import require_standard_user
+            require_standard_user()
+        if args.json and args.recomp is None:
+            raise ToolError("Use --json with --recomp.")
+        if args.keep_awake is not None:
+            windows.keep_awake(args.keep_awake, args.display)
+            mode_name = "system and display" if args.display else "system"
+            print(f"Windows accepted a {mode_name} request for {args.keep_awake} min. Ctrl+C to release.",
+                  flush=True)
+            time.sleep(args.keep_awake * 60)
+            return 0
+        if args.display:
+            raise ToolError("Use --display with --keep-awake MINUTES.")
+        workspace = Workspace(args.root)
+        if args.recomp is not None:
+            print(report(workspace, args.recomp, machine=args.json))
+            return 0
+        if args.tool and args.tool.strip().casefold().partition(" ")[0] in ("recomp", "/recomp"):
+            recomp(workspace, "/" + args.tool.strip().lstrip("/"))
+            return 0
+        if args.ask and recomp(workspace, args.ask):
+            return 0
+
+        from src.agents.core import run_agent
+        from src.agents.orchestrator.tasks import HELP as TASK_HELP, Tasks
+        from src.application.memory import HELP as MEMORY_HELP
+        from src.application.tools import HELP, LocalTools, printable
+        from src.infrastructure.ai.session import supervised
+        from src.interfaces.cli.chat import ask_once, chat, memory_for
+
+        if args.task is not None or args.plan is not None:
+            with supervised(args.model, inference) as model:
+                tasks = Tasks(LocalTools(workspace), model)
+                tasks.command("/task " + args.task if args.task is not None else "/plan " + args.plan)
+                if tasks.state not in ("completed", "review", "planned", "win-review"):
+                    return 1
+        elif args.tools or args.tool is not None:
+            tools = LocalTools(workspace)
+            tasks = Tasks(tools, windows=windows)
+            memory = None if args.no_memory else memory_for(workspace)
+            help_text = HELP + "\n" + TASK_HELP + ("\n" + MEMORY_HELP if memory else "")
+            if args.tools:
+                print(f"Project: {workspace.root}\n{help_text}\n/exit to quit")
+            while True:
+                text = input("> ") if args.tools else args.tool
+                if text.strip().casefold().partition(" ")[0] in ("win", "recomp"):
+                    text = "/" + text.strip()
+                if args.tools and text.strip().lower() in ("/exit", "/quit"):
+                    break
+                if text.strip().lower() == "/help":
+                    print(help_text)
+                else:
+                    try:
+                        if recomp(workspace, text):
+                            continue
+                        if tasks.command(text, memory):
+                            if args.tools:
+                                continue
+                            return 1 if tasks.state == "paused" else 0
+                        saved = memory.command(text, strict=True, confirm=input if args.tools else None) if memory else None
+                        response = {"result": printable(saved.text)} if saved else run_agent(text, tools)
+                    except ToolError as exc:
+                        response = {"error": str(exc)}
+                    if "error" in response:
+                        print("Local tool error: " + response["error"], file=sys.stderr)
+                        if not args.tools:
+                            return 1
+                    else:
+                        print(response["result"])
+                if not args.tools:
+                    break
+        elif args.ask is not None:
+            ask_once(args.model, workspace, args.ask, enabled=not args.no_memory)
+        else:
+            chat(args.model, workspace, enabled=not args.no_memory)
+    except (EOFError, KeyboardInterrupt):
+        print()
+        if args.task is not None or args.plan is not None:
+            return 130
+    except (OSError, HTTPException, ValueError, RuntimeError) as exc:
+        if args.json and args.recomp is not None:
+            import json
+            print(json.dumps({"error": str(exc) if isinstance(exc, ToolError) else "Local report unavailable."}))
+            return 1
+        print(f"HM-AI-Agent error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        windows.close()
+    return 0
+
 
 if __name__ == "__main__":
-    while True:
-        user_input = input("> ")
-        result = run_agent(user_input)
-        print(result)
+    # Windows redirected streams otherwise inherit the legacy system code page.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
+    sys.exit(main())

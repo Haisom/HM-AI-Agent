@@ -119,3 +119,5 @@ build/
 *.tmp
 *.bak
 *.swp
+
+/.local/

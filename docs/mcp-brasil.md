@@ -7,11 +7,11 @@ through MCP tools, resources, and prompts.
 
 ## Runtime
 
-The project keeps the upstream server as a dependency instead of vendoring its
-source code:
+The online MCP integration is separate from local chat. To install the
+optional dependency, run
 
 ```bash
-uv sync
+uv sync --extra mcp
 ```
 
 For MCP clients that can launch stdio servers, use:
@@ -21,7 +21,8 @@ uvx --from mcp-brasil python -m mcp_brasil.server
 ```
 
 The checked-in VS Code/Cursor config at `.vscode/mcp.json` uses the same
-command.
+command. An editor may offer to start it independently. Leave it disabled
+in the editor for offline work. Neither chat nor the local time tool needs it.
 
 ## Optional Environment
 

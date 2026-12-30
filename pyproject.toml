@@ -5,10 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hm-ai-agent"
 version = "0.1.0"
-description = "Personal AI agent powered by MCP integrations."
+description = "Offline coding chat with optional MCP integrations."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = [
+dependencies = []
+
+[project.optional-dependencies]
+mcp = [
     "mcp-brasil>=0.14.0",
 ]
 
