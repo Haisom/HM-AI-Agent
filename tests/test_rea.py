@@ -67,7 +67,7 @@ class ReaTests(unittest.TestCase):
 
     def test_mcp_bound_to_workspace(self):
         tools = hm_connector.dispatch("tools/list", {}, self.ws)["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["hm_rea"])
+        self.assertEqual([t["name"] for t in tools], ["hm_rea", "hm_collaborate"])
         for args in ({"action": "status", "root": "C:/"}, {"action": "inspect", "path": "../x.dol"},
                      {"action": "map", "address": 7}, {"action": "execute"}, None):
             result = hm_connector.dispatch("tools/call", {"name": "hm_rea", "arguments": args}, self.ws)
@@ -124,6 +124,6 @@ class ReaTests(unittest.TestCase):
                            timeout=45, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
         _, listing, answer = [json.loads(line)["result"] for line in p.stdout.splitlines()]
-        self.assertEqual([t["name"] for t in listing["tools"]], ["hm_rea"])
+        self.assertEqual([t["name"] for t in listing["tools"]], ["hm_rea", "hm_collaborate"])
         self.assertFalse(answer["isError"], answer)
         self.assertEqual(json.loads(answer["content"][0]["text"])["sections"], 2)

@@ -40,8 +40,8 @@ python -I -S -B hm_connector.py --config servers --root C:\MOSIAH\MyProject
 ```
 
 Merge the generated entry into a trusted local client's MCP configuration.
-Reload the server. The tool name is `hm_rea`. For a generic workspace this
-is the only tool. Selecting PS2-to-Wii-Recomp also enables `hm_delegate`.
+Reload the server. The tool name is `hm_rea`. The server also offers
+[`hm_collaborate`](collaboration.md). Selecting PS2-to-Wii-Recomp enables `hm_delegate`.
 With no `--root`, REA uses the HM checkout and delegation uses its sibling
 PS2-to-Wii-Recomp workspace. The client can see the metadata it requests.
 

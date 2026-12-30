@@ -6,6 +6,7 @@ from time import perf_counter
 
 from src.agents.orchestrator.tasks import HELP as TASK_HELP, Tasks
 from src.application.chat import Conversation
+from src.application.collaboration import Coordinator
 from src.application.memory import HELP as MEMORY_HELP, Memory, clear_request
 from src.application.tools import HELP as TOOL_HELP, LocalTools, parse, printable
 from src.application.windows import WindowsControls, observation
@@ -22,6 +23,7 @@ HELP = """Enter a message or use these commands
   /status   Show the model, process and retained turns
   /reset    Clear chat, task and undo history. Keep saved memories
   /explain path [N:M]  Ask the model to explain a file excerpt
+  /collaborate QUESTION  Local first, optional peer for public questions
   /help     List commands
   /exit     Close the chat and unload the model
 """ + TOOL_HELP + "\n" + TASK_HELP
@@ -83,7 +85,8 @@ def ask_once(size, workspace, text, *, enabled=True):
         print()
 
 
-def chat(size, workspace=None, *, enabled=True):
+def chat(size, workspace=None, *, enabled=True, coordinator=None):
+    coordinator = coordinator or Coordinator(size=size)
     workspace = workspace or Workspace()
     tools = LocalTools(workspace)
     memory = memory_for(workspace) if enabled else None
@@ -95,6 +98,9 @@ def chat(size, workspace=None, *, enabled=True):
         session = Conversation(model, CONTEXT)
         tasks = Tasks(tools, model, windows=windows)
         print(f"Ready in {perf_counter() - start:.1f}s. Offline chat. No transcript saved.")
+        if coordinator.peer != "offline":
+            print(f"Only /collaborate can forward a public question to {coordinator.peer}. "
+                  f"Daily call limit {coordinator.limit}.")
         print("Project memory enabled. Use /remember to save a note." if memory
               else "Project memory disabled.")
         print(f"Project: {workspace.root} | Edits require /apply. Reverse the last with /undo.")
@@ -109,6 +115,7 @@ def chat(size, workspace=None, *, enabled=True):
                 continue
             if command == "/reset":
                 session.reset()
+                coordinator.clear()
                 evidence = ""
                 tools = LocalTools(workspace)
                 windows.close()
@@ -132,6 +139,10 @@ def chat(size, workspace=None, *, enabled=True):
                     evidence = ""
                     print("[Memory changed. Cleared earlier chat context.]")
                 if not pasted:
+                    if result := coordinator.handle(text, model):
+                        print(result)
+                        evidence = result
+                        continue
                     if result := rea(workspace, text) or recomp(workspace, text):
                         evidence = "" if command in ("/recomp help", "/rea help", "/rea") else result
                         if evidence:

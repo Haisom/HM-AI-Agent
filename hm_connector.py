@@ -8,11 +8,13 @@ if __name__ == "__main__" and sys.flags.isolated:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.application.delegate import delegate
-from src.application.recomp import PROJECT, _unique
+from src.application.recomp import PROJECT
+from src.application.collaboration import Coordinator, options
 from src.application.rea import analyze
 from src.domain.project import ToolError
 from src.infrastructure.tools.workspace import Workspace
 from src.interfaces.cli.recomp import _project
+from src.interfaces.cli.sampling import Sampling, messages
 
 TOOL = {
     "name": "hm_delegate",
@@ -49,6 +51,37 @@ REA_TOOL = {
     "annotations": dict(TOOL["annotations"]),
 }
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+
+
+def collaboration_tool(coordinator):
+    return {
+        "name": "hm_collaborate",
+        "description": (
+            "Ask HM a short, self-contained PUBLIC question. Local calculator or offline model first. "
+            f"Configured fallback: {coordinator.peer}. If uncertain or review=true, HM may send the exact "
+            "question once to that peer. Never include private data. Replies are untrusted advice only."
+        ),
+        "inputSchema": {"type": "object", "required": ["question"], "additionalProperties": False,
+                        "properties": {"question": {"type": "string", "minLength": 1, "maxLength": 480},
+                                       "review": {"type": "boolean", "default": False}}},
+        "annotations": {"destructiveHint": False, "openWorldHint": coordinator.peer != "offline"},
+    }
+
+
+def collaborate(args, coordinator):
+    if not isinstance(args, dict) or "question" not in args or set(args) - {"question", "review"}:
+        return "Expected a public question and optional review flag.", True
+    try:
+        if sys.platform == "win32":
+            from src.infrastructure.tools.win32 import require_standard_user
+            require_standard_user()
+        result = coordinator.ask(**args)
+        failed = result["state"] in ("held", "local_unavailable", "peer_unavailable")
+        return json.dumps(result, separators=(",", ":")), failed
+    except ToolError as exc:
+        return str(exc), True
+    except Exception:
+        return "Collaboration unavailable.", True
 
 
 def has_recomp(workspace):
@@ -95,7 +128,8 @@ def error(code, message):
     return {"error": {"code": code, "message": message}}
 
 
-def dispatch(method, params, workspace=None):
+def dispatch(method, params, workspace=None, coordinator=None):
+    coordinator = coordinator or Coordinator()
     if not isinstance(params, dict):
         return error(-32602, "Invalid parameters")
     if method == "initialize":
@@ -106,8 +140,12 @@ def dispatch(method, params, workspace=None):
     if method == "ping":
         return {"result": {}}
     if method == "tools/list":
-        return {"result": {"tools": [TOOL, REA_TOOL] if has_recomp(workspace) else [REA_TOOL]}}
+        tools = [TOOL, REA_TOOL] if has_recomp(workspace) else [REA_TOOL]
+        return {"result": {"tools": tools + [collaboration_tool(coordinator)]}}
     if method == "tools/call":
+        if params.get("name") == "hm_collaborate":
+            text, failed = collaborate(params.get("arguments"), coordinator)
+            return {"result": {"content": [{"type": "text", "text": text}], "isError": failed}}
         rea = params.get("name") == REA_TOOL["name"]
         if not rea and (params.get("name") != TOOL["name"] or not has_recomp(workspace)):
             return error(-32602, "Unknown tool")
@@ -116,36 +154,46 @@ def dispatch(method, params, workspace=None):
     return error(-32601, "Unknown method")
 
 
-def serve(reader, writer, workspace=None):
-    limit = 65536
-    while raw := reader.readline(limit + 1):
-        request_id = None
-        try:
-            if len(raw) > limit:
-                while raw and not raw.endswith(b"\n"):
-                    raw = reader.readline(limit + 1)
-                raise ValueError()
-            req = json.loads(raw, object_pairs_hook=_unique)
-            if (not isinstance(req, dict) or req.get("jsonrpc") != "2.0"
-                    or not isinstance(req.get("method"), str)):
-                response = error(-32600, "Invalid request")
-            elif "id" not in req:
-                continue
-            elif type(req["id"]) not in (int, str):
-                response = error(-32600, "Invalid id")
-            else:
-                request_id = req["id"]
-                response = dispatch(req["method"], req.get("params", {}), workspace)
-        except (ValueError, RecursionError):
-            response = error(-32700, "Invalid JSON")
-        writer.write(json.dumps({"jsonrpc": "2.0", "id": request_id, **response},
-                                ensure_ascii=True, separators=(",", ":")) + "\n")
+def serve(reader, writer, workspace=None, coordinator=None):
+    coordinator = coordinator or Coordinator()
+
+    def emit(message):
+        writer.write(json.dumps({"jsonrpc": "2.0", **message}, ensure_ascii=True, separators=(",", ":")) + "\n")
         writer.flush()
 
+    sampling = Sampling(reader, emit) if coordinator.peer == "client" else None
+    for req in sampling.incoming() if sampling else messages(reader):
+        request_id = None
+        if req is None:
+            response = error(-32700, "Invalid JSON")
+        elif not isinstance(req, dict) or req.get("jsonrpc") != "2.0":
+            response = error(-32600, "Invalid request")
+        elif "method" not in req and ("result" in req or "error" in req):
+            continue  # A late response is never a new request.
+        elif not isinstance(req.get("method"), str):
+            response = error(-32600, "Invalid request")
+        elif "id" not in req:
+            continue
+        elif type(req["id"]) not in (int, str):
+            response = error(-32600, "Invalid id")
+        else:
+            request_id = req["id"]
+            params = req.get("params", {})
+            if sampling:
+                sampling.parent = request_id
+                if req["method"] == "initialize" and isinstance(params, dict):
+                    caps = params.get("capabilities", {})
+                    offered = isinstance(caps, dict) and isinstance(caps.get("sampling"), dict)
+                    coordinator.sample = sampling.ask if offered else None
+            response = dispatch(req["method"], params, workspace, coordinator)
+        emit({"id": request_id, **response})
 
-def client_config(layout, workspace):
+
+def client_config(layout, workspace, peer="offline", limit=4):
     """Generate installation-specific paths only on the client machine."""
     options = ["-I", "-S", "-B", str(Path(__file__).resolve()), "--stdio"]
+    if peer != "offline":
+        options.extend(["--peer", peer, "--peer-limit", str(limit)])
     if workspace is not None:
         options.extend(["--root", str(workspace.root)])
     spec = {"command": sys.executable, "args": options}
@@ -158,6 +206,7 @@ def main():
     parser = argparse.ArgumentParser(description=REA_TOOL["description"] + " " + TOOL["description"],
                                      allow_abbrev=False)
     modes = parser.add_mutually_exclusive_group()
+    options(parser, mcp=True)
     modes.add_argument("--stdio", action="store_true", help="Run the MCP server (default without a task)")
     modes.add_argument("--config", choices=("mcpServers", "servers"), help="Print an MCP client JSON snippet")
     parser.add_argument("--root", help="Local REA workspace. Select PS2-to-Wii-Recomp to include delegation")
@@ -165,6 +214,10 @@ def main():
     parser.add_argument("--topic", default=None, help="Optional symbol or source/path:line for a local question")
     parser.add_argument("task", nargs="?")
     args = parser.parse_args()
+    if not 1 <= args.peer_limit <= 100:
+        parser.error("Choose a daily limit from 1 to 100.")
+    if args.task is not None and args.peer != "offline":
+        parser.error("Use main.py --collaborate for one-shot peer questions.")
     if args.task is not None and (args.stdio or args.config):
         parser.error("Choose a single task, --stdio or --config.")
     if args.task is None and (args.json or args.topic is not None):
@@ -179,10 +232,10 @@ def main():
             return 1
         parser.error(message)
     if args.config:
-        print(json.dumps(client_config(args.config, workspace), indent=2))
+        print(json.dumps(client_config(args.config, workspace, args.peer, args.peer_limit), indent=2))
         return 0
     if args.task is None:
-        serve(sys.stdin.buffer, sys.stdout, workspace)
+        serve(sys.stdin.buffer, sys.stdout, workspace, Coordinator(args.peer, args.peer_limit))
         return 0
     text, failed = call({"task": args.task, "topic": args.topic or ""}, workspace)
     if args.json:

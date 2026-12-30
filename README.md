@@ -3,6 +3,24 @@
 Local coding chat for Windows x64 using Python and llama.cpp. The separate
 MCP Brasil integration is optional and is never started by chat.
 
+## Two-way AI collaboration
+
+HM handles calculations and tries the local model first. Only the new
+collaboration command can consult another AI. Without `--peer`, HM stays
+offline. With `--peer codex`, a public question can go to Codex once when
+the local answer is uncertain or you request a review.
+
+```powershell
+python -S -B main.py --peer codex --collaborate "23 * 31" --json
+python -S -B main.py --peer codex --peer-status
+python -B main.py --peer codex
+```
+
+In chat use `/collaborate QUESTION`. Other AI clients can call
+`hm_collaborate` and receive a question back via MCP sampling. A
+Chat Completions endpoint is also supported. Use public questions only.
+[Setup, privacy, limits and tests](docs/collaboration.md).
+
 ## Built-in REA analysis
 
 Use [Reverse Engineer Anything](https://github.com/morluto/rea) directly

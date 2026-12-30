@@ -1,7 +1,9 @@
 # Delegate to HM-AI-Agent
 
 The `hm_recomp` MCP server exposes `hm_delegate` for auxiliary tasks and
-[`hm_rea`](rea.md) for GameCube and Wii DOL headers. Any local
+[`hm_rea`](rea.md) for GameCube and Wii DOL headers. Its separate
+[`hm_collaborate`](collaboration.md) tool handles public questions and optional
+peer replies. Only the collaboration tool can ask another AI. Any local
 client supporting MCP over standard input and output can request auxiliary
 research. HM does the reading and analysis on the PC. The client receives
 a short answer and may send it to its own model. Only connect clients

@@ -1,10 +1,12 @@
 """Local HM-AI-Agent command line."""
 import argparse
+import json
 import sys
 import time
 from http.client import HTTPException
 
 from src.application.windows import WindowsControls
+from src.application.collaboration import Coordinator, describe, describe_status, options
 from src.application.rea import command as rea_command, handle as rea
 from src.domain.project import ToolError
 from src.infrastructure.ai.local import MODELS, inference
@@ -17,11 +19,15 @@ def main():
     parser.add_argument("--model", choices=MODELS, default="3")
     parser.add_argument("--root", default=DEFAULT_ROOT, help="Local project folder")
     parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
-    parser.add_argument("--json", action="store_true", help="Compact JSON for --recomp or --rea")
+    parser.add_argument("--json", action="store_true", help="Compact JSON for --collaborate, --recomp or --rea")
+    options(parser)
+    parser.add_argument("--review", action="store_true", help="Ask the configured peer for a second opinion")
     parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--chat", action="store_true", help="Start offline chat (default)")
     mode.add_argument("--ask", help="Run a single offline prompt")
+    mode.add_argument("--collaborate", metavar="QUESTION", help="Answer locally first, optionally consult one peer")
+    mode.add_argument("--peer-status", action="store_true", help="Show the selected peer and daily allowance")
     mode.add_argument("--plan", help="Preview an offline task plan")
     mode.add_argument("--task", help="Run an offline task. Edits are preview only.")
     mode.add_argument("--tools", action="store_true", help="Interactive tools without a model")
@@ -36,8 +42,20 @@ def main():
         if sys.platform == "win32":
             from src.infrastructure.tools.win32 import require_standard_user
             require_standard_user()
-        if args.json and args.recomp is None and args.rea is None:
-            raise ToolError("Use --json with --recomp or --rea.")
+        machine = args.peer_status or any(v is not None for v in (args.recomp, args.rea, args.collaborate))
+        if args.json and not machine:
+            raise ToolError("Use --json with --collaborate, --peer-status, --recomp or --rea.")
+        if args.review and args.collaborate is None:
+            raise ToolError("Use --review with --collaborate.")
+        coordinator = Coordinator(args.peer, args.peer_limit, args.model)
+        if args.peer_status:
+            status = coordinator.status()
+            print(json.dumps(status) if args.json else describe_status(status))
+            return 0
+        if args.collaborate is not None:
+            result = coordinator.ask(args.collaborate, review=args.review)
+            print(json.dumps(result, separators=(",", ":")) if args.json else describe(result))
+            return int(result["state"] in ("held", "peer_unavailable", "local_unavailable"))
         if args.keep_awake is not None:
             windows.keep_awake(args.keep_awake, args.display)
             mode_name = "system and display" if args.display else "system"
@@ -114,14 +132,13 @@ def main():
         elif args.ask is not None:
             ask_once(args.model, workspace, args.ask, enabled=not args.no_memory)
         else:
-            chat(args.model, workspace, enabled=not args.no_memory)
+            chat(args.model, workspace, enabled=not args.no_memory, coordinator=coordinator)
     except (EOFError, KeyboardInterrupt):
         print()
         if args.task is not None or args.plan is not None:
             return 130
     except (OSError, HTTPException, ValueError, RuntimeError) as exc:
-        if args.json and (args.recomp is not None or args.rea is not None):
-            import json
+        if args.json:
             print(json.dumps({"error": str(exc) if isinstance(exc, ToolError) else "Local report unavailable."}))
             return 1
         print(f"HM-AI-Agent error: {exc}", file=sys.stderr)
