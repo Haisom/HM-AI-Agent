@@ -11,6 +11,9 @@ source investigation and verified single-file edits.
 server exit, bounded alternative steps and explicit checkpoint restoration.
 [Phase 7](phase7.md) implements local Windows inspection, verified layout,
 priority and power changes with separate approval for elevation.
+[Phase 8](phase8.md) implements the first paired gateway and desktop
+companion. Both directions have been exercised on loopback. Physical
+devices and remote control of system actions remain outside this milestone.
 The table below remains a historical review of the earlier baseline.
 
 ## Decision for this laptop
@@ -138,6 +141,10 @@ and destination. Preview external sends and irreversible changes. A web
 page, message or retrieved document cannot authorize actions.
 
 ## 4. Two-way clients
+
+The first implementation keeps the gateway separate from the model and
+tools. A paired client can check a published status and acknowledge a
+queued display message. The diagram shows the longer-term design.
 
 ```text
 Phone / PC / Wii companion

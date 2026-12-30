@@ -24,6 +24,8 @@ def main():
     parser.add_argument("--review", action="store_true", help="Ask the configured peer for a second opinion")
     parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lan", nargs=argparse.REMAINDER, metavar="COMMAND",
+                      help="Opt-in paired companion. Use --lan --help")
     mode.add_argument("--chat", action="store_true", help="Start offline chat (default)")
     mode.add_argument("--ask", help="Run a single offline prompt")
     mode.add_argument("--collaborate", metavar="QUESTION", help="Answer locally first, optionally consult one peer")
@@ -47,6 +49,11 @@ def main():
             raise ToolError("Use --json with --collaborate, --peer-status, --recomp or --rea.")
         if args.review and args.collaborate is None:
             raise ToolError("Use --review with --collaborate.")
+        if args.lan is not None:
+            if args.peer != "offline" or args.display:
+                raise ToolError("LAN mode cannot use an AI peer or a power request.")
+            from src.interfaces.cli.companion import launch
+            return launch(args.lan)
         coordinator = Coordinator(args.peer, args.peer_limit, args.model)
         if args.peer_status:
             status = coordinator.status()

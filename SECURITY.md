@@ -52,6 +52,8 @@ public credit.
   or to send a prompt externally while collaboration is offline.
 - Disclosure of secrets, private source or memory through diagnostics,
   model requests, client configuration or the local inference service.
+- A companion that can read another device's update, repeat an action,
+  bypass pairing or revocation, or reach system or model controls.
 - Unbounded delegation, unexpected provider charges, unsafe handling
   of malformed files or a failure to verify downloaded components.
 
@@ -86,6 +88,16 @@ Pattern checks can miss secrets. A daily call limit is not a spending cap.
 An MCP client sees tool results and may forward them according to its
 own settings. Protect client configuration and provider environment
 variables. Treat all model answers as untrusted suggestions.
+
+**Paired devices.** Keep the [optional gateway](docs/phase8.md) on
+loopback or a trusted private network. Never forward its port. Use a
+trusted OpenSSL installation for setup. Check the full fingerprint on
+the other device before granting access. Exchange only `device.crt`.
+Your private key and pairing database in `.local/lan` are unencrypted
+on disk. Keep them out of shared folders, logs, reports and source
+control. Use short, non-sensitive messages. Stop the gateway and revoke
+a lost identity on every remaining device. Replace compromised profiles
+and pair again with fresh keys. Revocation cannot recall delivered data.
 
 **Software supply chain.** Use the official repository and check the
 download scripts and pinned hashes. Initial downloads, online providers

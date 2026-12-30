@@ -33,6 +33,13 @@ command shown in that terminal. Use `/win cancel` to discard it or
 Use `/win help` for window placement, two-app layouts, priority, launching
 utilities and power plans. See [Phase 7 controls and PC tests](phase7.md).
 
+## Paired devices
+
+Use `python main.py --lan --help` in PowerShell. Follow the
+[Phase 8 guide](phase8.md) to pair two profiles, publish a status,
+send a display message, check the receipt and revoke access.
+These commands run separately from chat and Windows controls.
+
 ## Self-correction and recovery
 
 Start `python main.py`. Try a read-only recovery using the unqualified

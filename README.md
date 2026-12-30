@@ -92,6 +92,15 @@ The separate [MCP Brasil integration](docs/mcp-brasil.md) accesses online
 data. It has its own dependencies and editor settings. Leave it disabled
 when working offline.
 
+## Pair a companion on a private network
+
+The optional [Phase 8 desktop companion](docs/phase8.md) can check a
+status you publish and receive short messages with delivery receipts.
+It works without internet or a model. Only an explicit `--lan serve`
+starts the companion gateway. It listens on this PC alone by default.
+Run `python -S -B -m scripts.check_companion` to try both ends with
+temporary identities. Setup needs OpenSSL 3 on your PATH.
+
 ## Updating from an earlier checkout
 
 A previous checkout named `HM-AI-Agent` can be renamed in place to
