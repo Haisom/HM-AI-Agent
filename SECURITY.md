@@ -91,6 +91,25 @@ An MCP client sees tool results and may forward them according to its
 own settings. Protect client configuration and provider environment
 variables. Treat all model answers as untrusted suggestions.
 
+**Offline training.** The [routing experiment](docs/phase10.md) reads
+only the bundled examples or an explicitly selected, reviewed dataset.
+Remove secrets and sensitive information before placing examples on disk.
+Pattern checks can miss private data. Keep datasets, derived weights and
+reports private. Anyone able to replace local code or write the whole
+experiment directory can forge a new version. Use only versions you
+created on a trusted installation. Command arguments can appear in shell
+history. Suggestions never authorize actions or grant tool access.
+
+**Coding lessons.** The [coding coach](docs/phase11.md) is opt-in.
+It stores explicitly reviewed examples as plain text in the checkout.
+Anyone with access to those files may read them. Keep private information
+out of examples and shell commands. Verify the source, license, solution
+and edge cases yourself. The review digest binds the import to the bytes
+you inspected. It cannot establish correctness or authorship. Python
+snippets receive a syntax check only. The coach never runs saved snippets
+or generated answers. A generated answer can still be unsafe or wrong.
+Check it before using it. An external caller can retain any returned data.
+
 **Public web reads.** The [web tool](docs/phase9.md) starts disabled.
 Enable it with `--online` only when needed. Review the full host and path
 before approving a read. Even a GET can trigger an action on a poorly

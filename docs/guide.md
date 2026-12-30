@@ -33,6 +33,23 @@ command shown in that terminal. Use `/win cancel` to discard it or
 Use `/win help` for window placement, two-app layouts, priority, launching
 utilities and power plans. See [Phase 7 controls and PC tests](phase7.md).
 
+## Offline training
+
+Use `python -S -B main.py --train demo` with the pinned 1.5B model.
+Use `--train report VERSION` to see the scores and
+`--train suggest VERSION "Inspect this Wii binary"` to try one eligible
+version. No commands run from a suggestion. See [Phase 10](phase10.md)
+for data review, evaluation, limitations and rollback.
+
+## Reviewed coding examples
+
+Run `python -S -B main.py --coach list` to see the built-in Python and
+C++ solutions. Use `--coach find "binary search duplicate" --language cpp`
+to search without a model. With `--coach ask`, a new problem goes to the
+local model and an exact lesson ID returns the original fix directly.
+Use `--json` before `--coach` for a local tool integration. See the
+[review and import guide](phase11.md) for custom examples and privacy.
+
 ## Optional public web reads
 
 Start `python main.py --online --tools` for a model-free session, or
