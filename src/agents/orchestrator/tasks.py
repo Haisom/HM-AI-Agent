@@ -35,6 +35,7 @@ HELP = """Offline tasks
   /apply          Write the current verified preview after review
   /undo           Restore the last applied version in this session
   /recomp help    PS2-to-Wii-Recomp reports and source locations
+  /rea help       Offline REA headers, comparisons and address maps for DOL files
   /win help       Windows status, app layout and power controls"""
 
 

@@ -75,7 +75,7 @@ class ConnectorTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in replies], [1, 2, 3])
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-06-18")
         tools = replies[1]["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["hm_delegate"])
+        self.assertEqual([t["name"] for t in tools], ["hm_delegate", "hm_rea"])
         self.assertEqual(replies[2]["result"], {})
 
     def test_fast_call_no_model(self):

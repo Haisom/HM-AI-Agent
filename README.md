@@ -3,6 +3,20 @@
 Local coding chat for Windows x64 using Python and llama.cpp. The separate
 MCP Brasil integration is optional and is never started by chat.
 
+## Built-in REA analysis
+
+Use [Reverse Engineer Anything](https://github.com/morluto/rea) directly
+in HM for GameCube and Wii DOL headers. Inspect sections, map a MEM1
+address to a file offset or compare layouts. HM bundles the MIT-licensed
+parser. The optional feature requires Node.js 24 and runs offline.
+
+```powershell
+python -S -B main.py --rea status
+```
+
+In HM chat or tools mode use `/rea help`. Other AI tools can call
+`hm_rea` over MCP. [Commands, supported formats and limits](docs/rea.md).
+
 ## PS2-to-Wii-Recomp helper for AI tools
 
 Codex and other local MCP clients can delegate a short assignment to

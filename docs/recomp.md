@@ -1,6 +1,7 @@
 # Delegate to HM-AI-Agent
 
-The `hm_recomp` MCP server exposes one tool, `hm_delegate`. Any local
+The `hm_recomp` MCP server exposes `hm_delegate` for auxiliary tasks and
+[`hm_rea`](rea.md) for GameCube and Wii DOL headers. Any local
 client supporting MCP over standard input and output can request auxiliary
 research. HM does the reading and analysis on the PC. The client receives
 a short answer and may send it to its own model. Only connect clients
@@ -105,8 +106,8 @@ HM chat, `/recomp brief` makes the report available to the next question.
 
 ## Boundaries and sources
 
-The connector selects one PS2-to-Wii-Recomp workspace at startup. Tool calls
-cannot supply paths to change the workspace. It
+The delegation tool selects one PS2-to-Wii-Recomp workspace at startup.
+Tool calls cannot supply paths to change the workspace. It
 reads selected reports, software and handoff locations. It does not run
 project code, run builds, start Dolphin, change files, access game images,
 read captured frames or execute model suggestions. No notebook or transcript

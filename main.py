@@ -5,6 +5,7 @@ import time
 from http.client import HTTPException
 
 from src.application.windows import WindowsControls
+from src.application.rea import command as rea_command, handle as rea
 from src.domain.project import ToolError
 from src.infrastructure.ai.local import MODELS, inference
 from src.infrastructure.tools.workspace import DEFAULT_ROOT, Workspace
@@ -16,7 +17,7 @@ def main():
     parser.add_argument("--model", choices=MODELS, default="3")
     parser.add_argument("--root", default=DEFAULT_ROOT, help="Local project folder")
     parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
-    parser.add_argument("--json", action="store_true", help="Compact JSON for --recomp")
+    parser.add_argument("--json", action="store_true", help="Compact JSON for --recomp or --rea")
     parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--chat", action="store_true", help="Start offline chat (default)")
@@ -25,6 +26,7 @@ def main():
     mode.add_argument("--task", help="Run an offline task. Edits are preview only.")
     mode.add_argument("--tools", action="store_true", help="Interactive tools without a model")
     mode.add_argument("--tool", help="Run one local command without loading a model")
+    mode.add_argument("--rea", nargs="*", metavar="ARG", help="Offline REA DOL analysis. Try --rea help")
     mode.add_argument("--recomp", nargs="*", metavar="ARG",
                       help="PS2-to-Wii-Recomp offline reports. Use --recomp help for commands")
     mode.add_argument("--keep-awake", type=int, metavar="MINUTES", help="Request 1-240 minutes of idle sleep prevention")
@@ -34,8 +36,8 @@ def main():
         if sys.platform == "win32":
             from src.infrastructure.tools.win32 import require_standard_user
             require_standard_user()
-        if args.json and args.recomp is None:
-            raise ToolError("Use --json with --recomp.")
+        if args.json and args.recomp is None and args.rea is None:
+            raise ToolError("Use --json with --recomp or --rea.")
         if args.keep_awake is not None:
             windows.keep_awake(args.keep_awake, args.display)
             mode_name = "system and display" if args.display else "system"
@@ -46,13 +48,19 @@ def main():
         if args.display:
             raise ToolError("Use --display with --keep-awake MINUTES.")
         workspace = Workspace(args.root)
+        if args.rea is not None:
+            print(rea_command(workspace, args.rea, machine=args.json))
+            return 0
         if args.recomp is not None:
             print(report(workspace, args.recomp, machine=args.json))
             return 0
         if args.tool and args.tool.strip().casefold().partition(" ")[0] in ("recomp", "/recomp"):
             recomp(workspace, "/" + args.tool.strip().lstrip("/"))
             return 0
-        if args.ask and recomp(workspace, args.ask):
+        if args.tool and args.tool.strip().casefold().partition(" ")[0] in ("rea", "/rea"):
+            rea(workspace, "/" + args.tool.strip().lstrip("/"))
+            return 0
+        if args.ask and (rea(workspace, args.ask) or recomp(workspace, args.ask)):
             return 0
 
         from src.agents.core import run_agent
@@ -77,7 +85,7 @@ def main():
                 print(f"Project: {workspace.root}\n{help_text}\n/exit to quit")
             while True:
                 text = input("> ") if args.tools else args.tool
-                if text.strip().casefold().partition(" ")[0] in ("win", "recomp"):
+                if text.strip().casefold().partition(" ")[0] in ("win", "recomp", "rea"):
                     text = "/" + text.strip()
                 if args.tools and text.strip().lower() in ("/exit", "/quit"):
                     break
@@ -85,7 +93,7 @@ def main():
                     print(help_text)
                 else:
                     try:
-                        if recomp(workspace, text):
+                        if rea(workspace, text) or recomp(workspace, text):
                             continue
                         if tasks.command(text, memory):
                             if args.tools:
@@ -112,7 +120,7 @@ def main():
         if args.task is not None or args.plan is not None:
             return 130
     except (OSError, HTTPException, ValueError, RuntimeError) as exc:
-        if args.json and args.recomp is not None:
+        if args.json and (args.recomp is not None or args.rea is not None):
             import json
             print(json.dumps({"error": str(exc) if isinstance(exc, ToolError) else "Local report unavailable."}))
             return 1

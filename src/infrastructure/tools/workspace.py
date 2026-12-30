@@ -183,6 +183,23 @@ class Workspace:
             raise ToolError("File changed during inspection. Retry the request.")
         return raw
 
+    def dol_header(self, target):
+        """Expose only the DOL header and file size to the offline REA bridge."""
+        if not isinstance(target, str) or not target.lower().endswith(".dol"):
+            raise ToolError("Select a relative .dol file inside the workspace.")
+        path, info = self._item(target)
+        if not stat.S_ISREG(info.st_mode) or info.st_size < 256:
+            raise ToolError("Expected a DOL file with a complete header.")
+        with _open_read(path) as stream:
+            opened = os.fstat(stream.fileno())
+            if not os.path.samestat(info, opened) or opened.st_nlink != 1:
+                raise ToolError("DOL changed before inspection.")
+            buf = stream.read(256)
+            after = os.fstat(stream.fileno())
+        if len(buf) != 256 or info.st_size != after.st_size or info.st_mtime_ns != after.st_mtime_ns:
+            raise ToolError("DOL changed during inspection.")
+        return buf, info.st_size
+
     def replace_checked(self, target, expected, replacement):
         """Stage next to the original. Refuse stale previews and changed paths."""
         path, info = self._item(target)

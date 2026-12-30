@@ -15,6 +15,7 @@ from src.infrastructure.ai.session import supervised
 from src.infrastructure.persistence.notebook import SQLiteNotebook
 from src.infrastructure.tools.workspace import Workspace
 from src.interfaces.cli.recomp import handle as recomp
+from src.application.rea import handle as rea
 
 HELP = """Enter a message or use these commands
   /paste    Enter multiple lines, then /end on its own line
@@ -49,7 +50,7 @@ def _source(result):
 
 
 def ask_once(size, workspace, text, *, enabled=True):
-    if recomp(workspace, text):
+    if rea(workspace, text) or recomp(workspace, text):
         return
     if text.strip().casefold().partition(" ")[0] == "/win" or observation(text):
         Tasks(LocalTools(workspace)).command(text)
@@ -131,8 +132,8 @@ def chat(size, workspace=None, *, enabled=True):
                     evidence = ""
                     print("[Memory changed. Cleared earlier chat context.]")
                 if not pasted:
-                    if result := recomp(workspace, text):
-                        evidence = "" if command == "/recomp help" else result
+                    if result := rea(workspace, text) or recomp(workspace, text):
+                        evidence = "" if command in ("/recomp help", "/rea help", "/rea") else result
                         if evidence:
                             print("[Ask a follow-up about this report or use another command.]")
                         continue

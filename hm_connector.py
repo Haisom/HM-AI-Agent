@@ -8,7 +8,8 @@ if __name__ == "__main__" and sys.flags.isolated:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.application.delegate import delegate
-from src.application.recomp import _unique
+from src.application.recomp import PROJECT, _unique
+from src.application.rea import analyze
 from src.domain.project import ToolError
 from src.infrastructure.tools.workspace import Workspace
 from src.interfaces.cli.recomp import _project
@@ -31,7 +32,42 @@ TOOL = {
     },
     "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
 }
+REA_TOOL = {
+    "name": "hm_rea",
+    "description": ("Built-in offline Reverse Engineer Anything for Wii and GameCube DOL headers. "
+                    "Use status, inspect(path), map(path,address) or compare(path,other). "
+                    "Only relative .dol paths under the configured root. No execution or disassembly."),
+    "inputSchema": {
+        "type": "object", "required": ["action"], "additionalProperties": False,
+        "properties": {
+            "action": {"type": "string", "enum": ["status", "inspect", "map", "compare"]},
+            "path": {"type": "string", "maxLength": 480},
+            "other": {"type": "string", "maxLength": 480},
+            "address": {"type": "string", "description": "Decimal or 0x-prefixed MEM1 address"},
+        },
+    },
+    "annotations": dict(TOOL["annotations"]),
+}
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+
+
+def has_recomp(workspace):
+    if workspace is None:
+        return True
+    root = workspace.root
+    return (root.name.casefold() == PROJECT.casefold() or
+            (root.name.casefold() == "source" and root.parent.name.casefold() == PROJECT.casefold()))
+
+
+def run_rea(args, workspace):
+    if (not isinstance(args, dict) or "action" not in args
+            or set(args) - REA_TOOL["inputSchema"]["properties"].keys()
+            or not all(isinstance(value, str) for value in args.values())):
+        raise ToolError("Expected an REA action and its input fields.")
+    if sys.platform == "win32":
+        from src.infrastructure.tools.win32 import require_standard_user
+        require_standard_user()
+    return json.dumps(analyze(workspace or Workspace(), **args), separators=(",", ":"))
 
 
 def run(args, workspace=None):
@@ -40,12 +76,14 @@ def run(args, workspace=None):
     if sys.platform == "win32":
         from src.infrastructure.tools.win32 import require_standard_user
         require_standard_user()
-    return delegate(workspace if workspace is not None else _project(Workspace()), **args)
+    if not has_recomp(workspace):
+        raise ToolError("Select the PS2-to-Wii-Recomp workspace to use hm_delegate.")
+    return delegate(_project(workspace or Workspace()), **args)
 
 
-def call(args, workspace=None):
+def call(args, workspace=None, *, rea=False):
     try:
-        return run(args, workspace), False
+        return (run_rea if rea else run)(args, workspace), False
     except ToolError as exc:
         return str(exc), True
     except Exception:
@@ -68,11 +106,12 @@ def dispatch(method, params, workspace=None):
     if method == "ping":
         return {"result": {}}
     if method == "tools/list":
-        return {"result": {"tools": [TOOL]}}
+        return {"result": {"tools": [TOOL, REA_TOOL] if has_recomp(workspace) else [REA_TOOL]}}
     if method == "tools/call":
-        if params.get("name") != TOOL["name"]:
+        rea = params.get("name") == REA_TOOL["name"]
+        if not rea and (params.get("name") != TOOL["name"] or not has_recomp(workspace)):
             return error(-32602, "Unknown tool")
-        text, failed = call(params.get("arguments"), workspace)
+        text, failed = call(params.get("arguments"), workspace, rea=rea)
         return {"result": {"content": [{"type": "text", "text": text}], "isError": failed}}
     return error(-32601, "Unknown method")
 
@@ -112,15 +151,16 @@ def client_config(layout, workspace):
     spec = {"command": sys.executable, "args": options}
     if layout == "servers":
         spec["type"] = "stdio"
-    return {layout: {"hm_recomp": spec}}
+    return {layout: {"hm_recomp" if has_recomp(workspace) else "hm_rea": spec}}
 
 
 def main():
-    parser = argparse.ArgumentParser(description=TOOL["description"], allow_abbrev=False)
+    parser = argparse.ArgumentParser(description=REA_TOOL["description"] + " " + TOOL["description"],
+                                     allow_abbrev=False)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--stdio", action="store_true", help="Run the MCP server (default without a task)")
     modes.add_argument("--config", choices=("mcpServers", "servers"), help="Print an MCP client JSON snippet")
-    parser.add_argument("--root", help="Local PS2-to-Wii-Recomp folder, fixed at startup")
+    parser.add_argument("--root", help="Local REA workspace. Select PS2-to-Wii-Recomp to include delegation")
     parser.add_argument("--json", action="store_true", help="Return a JSON object for a single task")
     parser.add_argument("--topic", default=None, help="Optional symbol or source/path:line for a local question")
     parser.add_argument("task", nargs="?")
@@ -131,9 +171,9 @@ def main():
         parser.error("--json and --topic require a task.")
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        workspace = _project(Workspace(args.root)) if args.root is not None else None
+        workspace = Workspace(args.root) if args.root is not None else None
     except (OSError, ToolError):
-        message = "Select a local PS2-to-Wii-Recomp workspace with source and work directories."
+        message = "Select an existing local workspace directory."
         if args.json:
             print(json.dumps({"ok": False, "error": message}))
             return 1
