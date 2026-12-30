@@ -73,6 +73,20 @@ the result with the original model and verifies rollback. Chat keeps its
 usual model. [Phase 10](docs/phase10.md) explains how to try a qualifying
 version and prepare reviewed examples.
 
+## Reuse a reviewed coding fix
+
+Find a matching example or ask for one by ID. These commands run offline
+without loading a model.
+
+```powershell
+python -S -B main.py --coach find "Sort names with Unicode case folding"
+python -S -B main.py --coach ask section-offset --language cpp
+```
+
+For a new problem, `--coach ask` can give a local model one relevant
+example to adapt. Review the generated draft before using it. See
+[Phase 11](docs/phase11.md) for the review process, examples and tests.
+
 ## Connect another AI
 
 Collaboration is offline by default. With `--peer codex`, a separate

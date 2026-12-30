@@ -134,13 +134,14 @@ def memory(proc):
 
 
 @contextmanager
-def inference(size, threads=2, *, embeddings=False, adapter=None):
-    with _model_slot(), _launch(size, threads, embeddings=embeddings, adapter=adapter) as session:
+def inference(size, threads=2, *, embeddings=False, adapter=None, compact=False):
+    with _model_slot(), _launch(size, threads, embeddings=embeddings, adapter=adapter,
+                                compact=compact) as session:
         yield session
 
 
 @contextmanager
-def _launch(size, threads, *, embeddings=False, adapter=None):
+def _launch(size, threads, *, embeddings=False, adapter=None, compact=False):
     if size not in MODELS:
         raise ValueError("Unknown model")
     model = LOCAL / f"{size}.gguf"
@@ -158,6 +159,9 @@ def _launch(size, threads, *, embeddings=False, adapter=None):
             "-m", str(model), "-ngl", "0", "-t", str(threads), "-tb", str(threads),
             "-c", str(CONTEXT), "-np", "1", "--sleep-idle-seconds", "-1",
             "--cache-ram", "0", "--no-context-shift"]
+    if compact:
+        # Single short coding prompts need less temporary batch storage.
+        args.extend(["--batch-size", "128", "--ubatch-size", "128"])
     if embeddings:
         args.extend(["--embedding", "--pooling", "last", "--embd-normalize", "-1"])
     if adapter is not None:

@@ -18,6 +18,8 @@ devices and remote control of system actions remain outside this milestone.
 source citations. Normal use stays offline.
 [Phase 10](phase10.md) trains a local 1.5B routing adapter, measures it
 against the original and verifies that disabling it restores the baseline.
+[Phase 11](phase11.md) adds reviewed coding examples with source and
+edge cases, model-free reuse and an offline comparison on new problems.
 The table below remains a historical review of the earlier baseline.
 
 ## Decision for this laptop
@@ -195,3 +197,4 @@ compatible app or API and can expose only what its OS permits.
 | Paired LAN | PC and companion each request and acknowledge a permitted action | A revoked or replayed request has no effect |
 | [Optional online tools](phase9.md) | Fetch an approved resource and cite it | Offline mode cannot contact the service |
 | [Training experiments](phase10.md) | Compare a versioned adapter with the baseline | Roll back on regressions |
+| [Reviewed coding examples](phase11.md) | Reuse a verified solution and measure transfer to new tasks | Reject changed inputs and omit weak matches |

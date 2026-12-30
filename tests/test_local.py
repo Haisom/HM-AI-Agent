@@ -34,6 +34,8 @@ class LocalTests(unittest.TestCase):
                 raise RuntimeError("test failure")
         args = popen.call_args.args[0]
         self.assertIn("--offline", args)
+        self.assertNotIn("--batch-size", args)
+        self.assertNotIn("--ubatch-size", args)
         self.assertIn("--no-agent", args)
         self.assertIn("--no-ui-mcp-proxy", args)
         self.assertEqual(args[args.index("--sleep-idle-seconds") + 1], "-1")
