@@ -92,6 +92,31 @@ The separate [MCP Brasil integration](docs/mcp-brasil.md) accesses online
 data. It has its own dependencies and editor settings. Leave it disabled
 when working offline.
 
+## Read a public page with a citation
+
+Web access is off by default. Preview a URL offline with `--fetch` alone.
+To retrieve it once, use a normal interactive terminal and confirm the
+exact URL when prompted. This works without loading a model.
+
+```powershell
+python main.py --online --fetch https://example.org/
+```
+
+For questions about a page, start `python main.py --online` and use
+`/fetch https://example.org/` in chat. The local model can use the
+excerpt. Each read needs its own confirmation. See [Phase 9](docs/phase9.md)
+for the supported URLs, privacy limits and verification steps.
+
+## Use a GitHub App
+
+The [GitHub Apps guide](docs/github.md) includes registration links for
+interactive access and read-only jobs. With your app installed, use
+`python main.py --online --github OWNER/REPO` to sign in, inspect issues,
+commits and checks, or preview a comment, new branch or pull request.
+Each write needs separate approval in the terminal. A separate app can
+run unattended reads with `--read` and return JSON. Both modes are off
+by default and run without a model.
+
 ## Pair a companion on a private network
 
 The optional [Phase 8 desktop companion](docs/phase8.md) can check a

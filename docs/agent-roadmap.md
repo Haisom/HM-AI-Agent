@@ -14,6 +14,8 @@ priority and power changes with separate approval for elevation.
 [Phase 8](phase8.md) implements the first paired gateway and desktop
 companion. Both directions have been exercised on loopback. Physical
 devices and remote control of system actions remain outside this milestone.
+[Phase 9](phase9.md) adds optional, per-request public HTTPS reads with
+source citations. Normal use stays offline. Training experiments are next.
 The table below remains a historical review of the earlier baseline.
 
 ## Decision for this laptop
@@ -189,5 +191,5 @@ compatible app or API and can expose only what its OS permits.
 | Verified edits | Preview a patch and run a named test in an isolated copy | Restore the prior state after a failed test |
 | Windows actions | Read an app state and perform one reversible operation | Denied elevation leaves the system unchanged |
 | Paired LAN | PC and companion each request and acknowledge a permitted action | A revoked or replayed request has no effect |
-| Optional online tools | Fetch an approved resource and cite it | Offline mode cannot contact the service |
+| [Optional online tools](phase9.md) | Fetch an approved resource and cite it | Offline mode cannot contact the service |
 | Training experiments | Compare a versioned adapter with the baseline | Roll back on regressions |
