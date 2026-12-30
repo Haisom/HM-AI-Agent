@@ -131,7 +131,13 @@ python -S -B -m scripts.check_tools 3
 desktop, two temporary windows and a child process. It never switches the
 user's displayed desktop. The optional `--apps` drill also launches both
 utilities there. Close any existing copies before that optional drill.
-The harness closes only the processes it created. Native checks reject
+The launcher gives a cold utility up to 30 seconds to show its window
+and checks the original process throughout. It launches only once. If
+verification times out, inspect the desktop before trying again.
+
+The harness closes only the processes it created. It simulates access
+denial and UAC cancellation, then reads the active power plan again.
+The test never approves a real elevation or switches plans. Native checks reject
 Python network use. For the model test, close other local model sessions
 first. It restricts Python socket traffic to loopback and checks the
 llama.cpp endpoints and process cleanup. These checks do not monitor

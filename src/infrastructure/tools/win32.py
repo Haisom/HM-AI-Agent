@@ -160,6 +160,20 @@ def _utility_windows(pid):
     return found
 
 
+def _wait_for_window(process, pid):
+    # A cold Character Map launch can spend several seconds loading
+    # fonts before showing its main window. Keep the original PID.
+    deadline = time.monotonic() + 30
+    while _wait(process, 0) == 258:
+        if _utility_windows(pid):
+            return _wait(process, 0) == 258
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(.1, remaining))
+    return False
+
+
 def _identity(process):
     token = H()
     _ok(_token(process, 8, c.byref(token)))  # TOKEN_QUERY
@@ -386,11 +400,8 @@ class Windows:
             _ok(_query(proc.process, 0, path, c.byref(size)))
             if Path(path.value) != root / APPS[name]:
                 raise ToolError("Unexpected utility image. No further actions taken.")
-            deadline = time.monotonic() + 7
-            while _wait(proc.process, 0) == 258 and time.monotonic() < deadline:
-                if _utility_windows(proc.pid) and _wait(proc.process, 0) == 258:
-                    return proc.pid
-                time.sleep(.1)
+            if _wait_for_window(proc.process, proc.pid):
+                return proc.pid
         finally:
             _close(proc.process)
         raise ToolError("Could not verify the new app window. Check the desktop before retrying.")

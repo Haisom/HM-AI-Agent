@@ -17,6 +17,24 @@ from src.infrastructure.tools.workspace import DEFAULT_ROOT, Workspace
 from src.interfaces.cli.chat import chat
 
 
+@unittest.skipUnless(sys.platform == "win32", "Windows utility startup")
+class StartupTests(unittest.TestCase):
+    def test_slow_window_timeout_and_process_exit(self):
+        from src.infrastructure.tools import win32
+        for elapsed, visible, alive, expected in [
+                (12, [[], [5]], [258, 258, 258], True),
+                (31, [[]], [258], False),
+                (1, [[5]], [258, 0], False),
+                (1, [], [0], False)]:
+            with self.subTest(elapsed=elapsed, alive=alive), \
+                    patch.object(win32, "_wait", side_effect=alive), \
+                    patch.object(win32, "_utility_windows", side_effect=visible) as windows, \
+                    patch.object(win32.time, "monotonic", side_effect=[0, elapsed]), \
+                    patch.object(win32.time, "sleep"):
+                self.assertIs(win32._wait_for_window(1, 42), expected)
+                self.assertTrue(all(call.args == (42,) for call in windows.call_args_list))
+
+
 class Backend:
     def __init__(self):
         self.items = {
