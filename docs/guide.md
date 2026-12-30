@@ -33,6 +33,21 @@ command shown in that terminal. Use `/win cancel` to discard it or
 Use `/win help` for window placement, two-app layouts, priority, launching
 utilities and power plans. See [Phase 7 controls and PC tests](phase7.md).
 
+## Optional public web reads
+
+Start `python main.py --online --tools` for a model-free session, or
+`python main.py --online` for local chat. Enter `/fetch https://example.org/`.
+Review the public URL and type the displayed confirmation to read it once.
+Press Enter to cancel. Without `--online` the preview stays offline.
+See [Phase 9](phase9.md) for citations, limits and the one-shot command.
+
+## GitHub Apps
+
+Follow the [GitHub setup guide](github.md) to register and install
+an app. Use `python main.py --github --help` offline to list commands.
+Interactive sessions support confirmed writes. Installation jobs
+accept one read command and return a source-linked JSON report.
+
 ## Paired devices
 
 Use `python main.py --lan --help` in PowerShell. Follow the

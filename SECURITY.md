@@ -54,6 +54,8 @@ public credit.
   model requests, client configuration or the local inference service.
 - A companion that can read another device's update, repeat an action,
   bypass pairing or revocation, or reach system or model controls.
+- A web read that contacts any host before approval, changes destination,
+  accesses private addresses or treats a document as an authorized command.
 - Unbounded delegation, unexpected provider charges, unsafe handling
   of malformed files or a failure to verify downloaded components.
 
@@ -88,6 +90,27 @@ Pattern checks can miss secrets. A daily call limit is not a spending cap.
 An MCP client sees tool results and may forward them according to its
 own settings. Protect client configuration and provider environment
 variables. Treat all model answers as untrusted suggestions.
+
+**Public web reads.** The [web tool](docs/phase9.md) starts disabled.
+Enable it with `--online` only when needed. Review the full host and path
+before approving a read. Even a GET can trigger an action on a poorly
+designed site. Never put personal information, credentials, signed links,
+or private project details in a URL. The resolver learns the hostname
+and the site receives the request path and your network address. A local
+firewall and trusted DNS and certificate settings are still important.
+Treat page text and model interpretations as untrusted. Check the
+printed source yourself before acting on an answer.
+
+**GitHub Apps.** Use [separate apps](docs/github.md) for interactive
+access and unattended reads. Install only on intended repositories.
+Verify the app and account before authorizing a device code. Never
+share device codes, app private keys or access tokens. Run installation
+jobs from a trusted checkout under a dedicated standard account with
+a read-only app key. A process with access to the key can use the full
+app permissions. Keep private reports out of logs. Review the account,
+repository and payload for each write. Comments, branches and pull
+requests may trigger workflows. If a key leaks, revoke it in GitHub
+and check the app's installations and audit history.
 
 **Paired devices.** Keep the [optional gateway](docs/phase8.md) on
 loopback or a trusted private network. Never forward its port. Use a

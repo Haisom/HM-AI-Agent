@@ -11,6 +11,7 @@ from src.application.memory import HELP as MEMORY_HELP, Memory, clear_request
 from src.application.tools import HELP as TOOL_HELP, LocalTools, parse, printable
 from src.application.windows import WindowsControls, observation
 from src.domain.project import ToolError
+from src.domain.web import WebExcerpt
 from src.infrastructure.ai.local import CONTEXT, inference
 from src.infrastructure.ai.session import supervised
 from src.infrastructure.persistence.notebook import SQLiteNotebook
@@ -23,6 +24,7 @@ HELP = """Enter a message or use these commands
   /status   Show the model, process and retained turns
   /reset    Clear chat, task and undo history. Keep saved memories
   /explain path [N:M]  Ask the model to explain a file excerpt
+  /fetch URL  Preview a public HTTPS read. Approval requires --online
   /collaborate QUESTION  Local first, optional peer for public questions
   /help     List commands
   /exit     Close the chat and unload the model
@@ -46,6 +48,9 @@ def _emit(chunk):
 
 
 def _source(result):
+    if isinstance(result, WebExcerpt):
+        print(f"[{result.citation}]")
+        return
     print(f"[Local evidence: {result.splitlines()[0][:180]}]")
     if len(result) > 1400:
         print("[Using the beginning of the result. Use /read with a line range to focus.]")
@@ -85,8 +90,10 @@ def ask_once(size, workspace, text, *, enabled=True):
         print()
 
 
-def chat(size, workspace=None, *, enabled=True, coordinator=None):
+def chat(size, workspace=None, *, enabled=True, coordinator=None, online=False):
     coordinator = coordinator or Coordinator(size=size)
+    if online and coordinator.peer != "offline":
+        raise ToolError("Online reads require an offline AI peer.")
     workspace = workspace or Workspace()
     tools = LocalTools(workspace)
     memory = memory_for(workspace) if enabled else None
@@ -97,7 +104,8 @@ def chat(size, workspace=None, *, enabled=True, coordinator=None):
             interactive=sys.stdin.isatty() and sys.stdout.isatty())) as windows:
         session = Conversation(model, CONTEXT)
         tasks = Tasks(tools, model, windows=windows)
-        print(f"Ready in {perf_counter() - start:.1f}s. Offline chat. No transcript saved.")
+        mode = "Local chat. Each /fetch requires approval" if online else "Offline chat"
+        print(f"Ready in {perf_counter() - start:.1f}s. {mode}. No transcript saved.")
         if coordinator.peer != "offline":
             print(f"Only /collaborate can forward a public question to {coordinator.peer}. "
                   f"Daily call limit {coordinator.limit}.")
@@ -139,6 +147,11 @@ def chat(size, workspace=None, *, enabled=True, coordinator=None):
                     evidence = ""
                     print("[Memory changed. Cleared earlier chat context.]")
                 if not pasted:
+                    if command.partition(" ")[0] == "/fetch":
+                        from src.interfaces.cli.web import run
+                        evidence = run(text.strip().partition(" ")[2].strip(), online)
+                        print("[Ask a follow-up about this web excerpt or use /reset to clear it.]")
+                        continue
                     if result := coordinator.handle(text, model):
                         print(result)
                         evidence = result

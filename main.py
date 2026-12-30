@@ -19,11 +19,16 @@ def main():
     parser.add_argument("--model", choices=MODELS, default="3")
     parser.add_argument("--root", help="Local project folder")
     parser.add_argument("--no-memory", action="store_true", help="Disable saved memory reads and writes")
+    parser.add_argument("--online", action="store_true",
+                        help="Allow individually confirmed public HTTPS reads in chat, --tools or --fetch")
     parser.add_argument("--json", action="store_true", help="Compact JSON for --collaborate, --recomp or --rea")
     options(parser)
     parser.add_argument("--review", action="store_true", help="Ask the configured peer for a second opinion")
     parser.add_argument("--display", action="store_true", help="Keep the display on with --keep-awake")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--github", nargs=argparse.REMAINDER, metavar="COMMAND",
+                      help="GitHub App sessions and read-only jobs. Try --github --help")
+    mode.add_argument("--fetch", metavar="URL", help="Preview a public URL. Add --online for local approval")
     mode.add_argument("--lan", nargs=argparse.REMAINDER, metavar="COMMAND",
                       help="Opt-in paired companion. Use --lan --help")
     mode.add_argument("--chat", action="store_true", help="Start offline chat (default)")
@@ -49,6 +54,20 @@ def main():
             raise ToolError("Use --json with --collaborate, --peer-status, --recomp or --rea.")
         if args.review and args.collaborate is None:
             raise ToolError("Use --review with --collaborate.")
+        if args.github is not None:
+            if args.peer != "offline" or args.display:
+                raise ToolError("Run GitHub separately from AI peers and power requests.")
+            from src.interfaces.cli.github import launch
+            return launch(args.github, enabled=args.online)
+        if (args.online or args.fetch is not None) and (
+                args.peer != "offline" or args.peer_status or args.display
+                or any(v is not None for v in (args.lan, args.ask, args.collaborate, args.plan,
+                                               args.task, args.tool, args.rea, args.recomp, args.keep_awake))):
+            raise ToolError("Use online reads only with local chat, --tools or --fetch and an offline AI peer.")
+        if args.fetch is not None:
+            from src.interfaces.cli.web import run
+            run(args.fetch, args.online)
+            return 0
         if args.lan is not None:
             if args.peer != "offline" or args.display:
                 raise ToolError("LAN mode cannot use an AI peer or a power request.")
@@ -107,6 +126,7 @@ def main():
             memory = None if args.no_memory else memory_for(workspace)
             help_text = HELP + "\n" + TASK_HELP + ("\n" + MEMORY_HELP if memory else "")
             if args.tools:
+                help_text += "\n/fetch URL  Preview a public HTTPS read. Approval requires --online."
                 print(f"Project: {workspace.root}\n{help_text}\n/exit to quit")
             while True:
                 text = input("> ") if args.tools else args.tool
@@ -118,6 +138,10 @@ def main():
                     print(help_text)
                 else:
                     try:
+                        if args.tools and text.strip().casefold().partition(" ")[0] == "/fetch":
+                            from src.interfaces.cli.web import run
+                            run(text.strip().partition(" ")[2].strip(), args.online)
+                            continue
                         if rea(workspace, text) or recomp(workspace, text):
                             continue
                         if tasks.command(text, memory):
@@ -139,10 +163,11 @@ def main():
         elif args.ask is not None:
             ask_once(args.model, workspace, args.ask, enabled=not args.no_memory)
         else:
-            chat(args.model, workspace, enabled=not args.no_memory, coordinator=coordinator)
+            chat(args.model, workspace, enabled=not args.no_memory, coordinator=coordinator,
+                 online=args.online)
     except (EOFError, KeyboardInterrupt):
         print()
-        if args.task is not None or args.plan is not None:
+        if any(v is not None for v in (args.task, args.plan, args.fetch, args.github)):
             return 130
     except (OSError, HTTPException, ValueError, RuntimeError) as exc:
         if args.json:

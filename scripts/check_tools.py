@@ -6,7 +6,9 @@ from contextlib import contextmanager, redirect_stdout
 from unittest.mock import patch
 
 from scripts.check_chat import only_loopback, check_sockets
-from src.infrastructure.ai.local import inference
+from src.application.chat import Conversation
+from src.domain.web import WebExcerpt
+from src.infrastructure.ai.local import CONTEXT, inference
 from src.infrastructure.tools.workspace import DEFAULT_ROOT
 from src.interfaces.cli.chat import chat
 
@@ -31,6 +33,14 @@ def verify(size):
             observed.append(proc)
             check_sockets(proc.pid, model.port)
             yield model, proc
+            # A synthetic source exercises the model without enabling network access.
+            excerpt = WebExcerpt("https://example.org/build", "2026-01-01T00:00:00+00:00",
+                                 "0"*64, "The build number is 83641.", False)
+            turn = Conversation(model, CONTEXT, limit=64).send(
+                "Which build number is in the excerpt?", lambda _: None, evidence=excerpt)
+            if "83641" not in turn.answer:
+                raise RuntimeError("Local model missed the synthetic web evidence.")
+            print("PASS local answer from synthetic web evidence")
             check_sockets(proc.pid, model.port)
 
     with patch("src.interfaces.cli.chat.inference", monitor), \
