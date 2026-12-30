@@ -1,9 +1,62 @@
 # Delegate to HM-AI-Agent
 
-The `hm_recomp` MCP server exposes one tool, `hm_delegate`. Codex can use
-it on demand for auxiliary research. The worker does the file reading and
-analysis on this PC. Codex sees the request and a short answer. Those still
-use Codex context. There is no separate cloud inference request from HM.
+The `hm_recomp` MCP server exposes one tool, `hm_delegate`. Any local
+client supporting MCP over standard input and output can request auxiliary
+research. HM does the reading and analysis on the PC. The client receives
+a short answer and may send it to its own model. Only connect clients
+you trust with the results. HM makes no cloud inference requests.
+
+## Connect an AI tool
+
+Run one of the following commands from the HM checkout, choosing the
+layout used by the client. The optional `--root` selects the local research
+workspace at launch. By default HM looks for a sibling `PS2-to-Wii-Recomp`
+directory containing `source` and `work`. Each generated snippet uses
+absolute paths and works independently of the client working directory.
+
+```powershell
+python -I -S -B hm_connector.py --config mcpServers
+python -I -S -B hm_connector.py --config servers --root "C:\MOSIAH\PS2-to-Wii-Recomp"
+```
+
+Merge just the `hm_recomp` entry into the corresponding client settings.
+Keep other servers intact. For a client with a setup form, use the printed
+executable and arguments as separate fields and select stdio. Keep the
+generated paths private. Regenerate after moving either checkout or Python.
+Clients that can only connect to remote URLs need a local client or runner.
+No HTTP endpoint is exposed.
+
+After connecting, ask the client to call `hm_delegate` with the following
+arguments. This smoke test uses no model.
+
+```json
+{"task":"find overlay_costs"}
+```
+
+For local inference, try `{"task":"Which edge case deserves a test?","topic":"overlay_costs"}`.
+The model needs the offline Windows runtime and weights described in
+the [README](../README.md). Use a normal Windows user account.
+
+### Tools with command execution
+
+Run a single assignment and parse standard output as JSON. Pass each
+argument separately without shell interpolation. Exit 0 returns `ok` set
+to true and a `result` string. Work errors return exit 1, `ok` set to
+false and an `error` string. Invalid command syntax exits 2.
+
+```powershell
+python -I -S -B hm_connector.py --json "brief"
+python -I -S -B hm_connector.py --json "What should we test?" --topic overlay_costs
+```
+
+### Optional instructions for a client
+
+Delegate routine PS2-to-Wii-Recomp research to `hm_delegate` on demand.
+Prefer one focused local request. Use quick reports during benchmarks.
+Keep important engineering decisions, edits and verification with the
+primary agent. Do not put private game data or credentials in a task.
+
+## Available assignments
 
 | Task | Work done locally |
 |---|---|
@@ -52,7 +105,8 @@ HM chat, `/recomp brief` makes the report available to the next question.
 
 ## Boundaries and sources
 
-The connector selects only the sibling PS2-to-Wii-Recomp workspace. It
+The connector selects one PS2-to-Wii-Recomp workspace at startup. Tool calls
+cannot supply paths to change the workspace. It
 reads selected reports, software and handoff locations. It does not run
 project code, run builds, start Dolphin, change files, access game images,
 read captured frames or execute model suggestions. No notebook or transcript

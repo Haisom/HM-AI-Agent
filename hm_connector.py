@@ -1,4 +1,5 @@
-"""Local stdio MCP server for Codex. An argument runs the same worker once."""
+"""Local MCP server and one-shot JSON worker for AI clients."""
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -33,18 +34,18 @@ TOOL = {
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
-def run(args):
+def run(args, workspace=None):
     if (not isinstance(args, dict) or "task" not in args or set(args) - {"task", "topic"}):
         raise ToolError("Expected task with optional topic.")
     if sys.platform == "win32":
         from src.infrastructure.tools.win32 import require_standard_user
         require_standard_user()
-    return delegate(_project(Workspace()), **args)
+    return delegate(workspace if workspace is not None else _project(Workspace()), **args)
 
 
-def call(args):
+def call(args, workspace=None):
     try:
-        return run(args), False
+        return run(args, workspace), False
     except ToolError as exc:
         return str(exc), True
     except Exception:
@@ -56,7 +57,7 @@ def error(code, message):
     return {"error": {"code": code, "message": message}}
 
 
-def dispatch(method, params):
+def dispatch(method, params, workspace=None):
     if not isinstance(params, dict):
         return error(-32602, "Invalid parameters")
     if method == "initialize":
@@ -71,12 +72,12 @@ def dispatch(method, params):
     if method == "tools/call":
         if params.get("name") != TOOL["name"]:
             return error(-32602, "Unknown tool")
-        text, failed = call(params.get("arguments"))
+        text, failed = call(params.get("arguments"), workspace)
         return {"result": {"content": [{"type": "text", "text": text}], "isError": failed}}
     return error(-32601, "Unknown method")
 
 
-def serve(reader, writer):
+def serve(reader, writer, workspace=None):
     limit = 65536
     while raw := reader.readline(limit + 1):
         request_id = None
@@ -95,7 +96,7 @@ def serve(reader, writer):
                 response = error(-32600, "Invalid id")
             else:
                 request_id = req["id"]
-                response = dispatch(req["method"], req.get("params", {}))
+                response = dispatch(req["method"], req.get("params", {}), workspace)
         except (ValueError, RecursionError):
             response = error(-32700, "Invalid JSON")
         writer.write(json.dumps({"jsonrpc": "2.0", "id": request_id, **response},
@@ -103,15 +104,53 @@ def serve(reader, writer):
         writer.flush()
 
 
-if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        serve(sys.stdin.buffer, sys.stdout)
+def client_config(layout, workspace):
+    """Generate installation-specific paths only on the client machine."""
+    options = ["-I", "-S", "-B", str(Path(__file__).resolve()), "--stdio"]
+    if workspace is not None:
+        options.extend(["--root", str(workspace.root)])
+    spec = {"command": sys.executable, "args": options}
+    if layout == "servers":
+        spec["type"] = "stdio"
+    return {layout: {"hm_recomp": spec}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=TOOL["description"], allow_abbrev=False)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--stdio", action="store_true", help="Run the MCP server (default without a task)")
+    modes.add_argument("--config", choices=("mcpServers", "servers"), help="Print an MCP client JSON snippet")
+    parser.add_argument("--root", help="Local PS2-to-Wii-Recomp folder, fixed at startup")
+    parser.add_argument("--json", action="store_true", help="Return a JSON object for a single task")
+    parser.add_argument("--topic", default=None, help="Optional symbol or source/path:line for a local question")
+    parser.add_argument("task", nargs="?")
+    args = parser.parse_args()
+    if args.task is not None and (args.stdio or args.config):
+        parser.error("Choose a single task, --stdio or --config.")
+    if args.task is None and (args.json or args.topic is not None):
+        parser.error("--json and --topic require a task.")
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        workspace = _project(Workspace(args.root)) if args.root is not None else None
+    except (OSError, ToolError):
+        message = "Select a local PS2-to-Wii-Recomp workspace with source and work directories."
+        if args.json:
+            print(json.dumps({"ok": False, "error": message}))
+            return 1
+        parser.error(message)
+    if args.config:
+        print(json.dumps(client_config(args.config, workspace), indent=2))
+        return 0
+    if args.task is None:
+        serve(sys.stdin.buffer, sys.stdout, workspace)
+        return 0
+    text, failed = call({"task": args.task, "topic": args.topic or ""}, workspace)
+    if args.json:
+        print(json.dumps({"ok": not failed, "error" if failed else "result": text}))
     else:
-        import argparse
-        parser = argparse.ArgumentParser(description=TOOL["description"])
-        parser.add_argument("task")
-        parser.add_argument("--topic", default="")
-        result, failed = call(vars(parser.parse_args()))
-        sys.stdout.reconfigure(encoding="utf-8")
-        print(result)
-        sys.exit(int(failed))
+        print(text)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

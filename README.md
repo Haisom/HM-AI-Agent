@@ -3,12 +3,21 @@
 Local coding chat for Windows x64 using Python and llama.cpp. The separate
 MCP Brasil integration is optional and is never started by chat.
 
-## Codex helper for PS2-to-Wii-Recomp
+## PS2-to-Wii-Recomp helper for AI tools
 
-Codex can delegate a short assignment to `hm_delegate` over a local pipe.
+Codex and other local MCP clients can delegate a short assignment to
+`hm_delegate` over a local pipe. Tools with command execution can use
+one-shot JSON instead.
 Reports and source searches use no model. For a code question HM selects
 relevant excerpts, runs the offline 3B model, then releases it. Replies are
 capped at 1,200 characters. [Setup, scope and examples](docs/recomp.md).
+
+From the HM checkout, print a local client configuration or try a task.
+
+```powershell
+python -I -S -B hm_connector.py --config mcpServers
+python -I -S -B hm_connector.py --json "find overlay_costs"
+```
 
 ## Phase 7 · Windows controls
 

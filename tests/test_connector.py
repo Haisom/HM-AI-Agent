@@ -20,11 +20,48 @@ class ConnectorTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="hm_job_", dir=DEFAULT_ROOT)
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name) / "folder with spaces" / "PS2-to-Wii-Recomp"
+        (self.root / "work").mkdir(parents=True)
         code = self.root / "source/tools/quad.py"
         code.parent.mkdir(parents=True)
         code.write_text("def quad(x):\n    return 4*x\n", encoding="utf-8")
         self.ws = Workspace(self.root)
+
+    def invoke_cli(self, *args, status=0):
+        proc = subprocess.run([sys.executable, "-I", "-S", "-B", str(DEFAULT_ROOT/"hm_connector.py"),
+                               *map(str, args)], cwd=self.root.parent, input="", text=True,
+                              capture_output=True, timeout=15)
+        self.assertEqual(proc.returncode, status, proc.stderr)
+        return json.loads(proc.stdout)
+
+    def test_one_shot_machine_result_and_errors(self):
+        ok = self.invoke_cli("--root", self.root, "--json", "find quad")
+        self.assertTrue(ok["ok"])
+        self.assertIn("source/tools/quad.py:1", ok["result"])
+        for root, command in ((self.root.parent, "find quad"), (self.root, "hot latest bad")):
+            result = self.invoke_cli("--root", root, "--json", command, status=1)
+            self.assertFalse(result["ok"])
+            self.assertIn("error", result)
+            self.assertNotIn(str(self.root), result["error"])
+
+    def test_generated_configs_launch_with_fixed_root_from_unrelated_folder(self):
+        for layout in ("mcpServers", "servers"):
+            with self.subTest(layout=layout):
+                config = self.invoke_cli("--root", self.root, "--config", layout)
+                spec = config[layout]["hm_recomp"]
+                self.assertTrue(Path(spec["command"]).is_absolute())
+                self.assertEqual(spec.get("type", "stdio"), "stdio")
+                def request(i, **args):
+                    return json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                                       "params": {"name": "hm_delegate", "arguments": args}}) + "\n"
+                data = request(1, task="find quad") + request(2, task="find quad", root="C:/")
+                proc = subprocess.run([spec["command"], *spec["args"]], input=data,
+                                      cwd=DEFAULT_ROOT, text=True, capture_output=True, timeout=15)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                ok, rejected = [json.loads(line)["result"] for line in proc.stdout.splitlines()]
+                self.assertIn("quad.py:1", ok["content"][0]["text"])
+                self.assertFalse(ok["isError"])
+                self.assertTrue(rejected["isError"])
 
     def test_isolated_stdio_discovery_and_ping(self):
         requests = [{"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
